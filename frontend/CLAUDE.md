@@ -17,7 +17,8 @@ Mutation:       Client component ─► hook ─► action ──────►
 
 `src/lib/<domain>/` holds `queries.ts` (pure reads), `mutations.ts` (pure writes), `data-access.ts` (`server-only` reads behind `requireAuth()`), `actions.ts` (`"use server"`, wrapped in `safeAction`), `schema.ts` (Zod), `serialization.ts` (Prisma row → JSON-safe shape). Add `service.ts` only when cross-cutting orchestration appears.
 
-`src/lib/devices/` is the reference domain — copy its shape.
+`src/lib/traffic-stats/` is the reference domain — copy its shape. No domain has `actions.ts` at the
+moment: the template's `devices/` domain was the only one, and it went with the devices page.
 
 Enforced by the root `.fallowrc.json` boundaries and by `no-restricted-imports` in the root
 `eslint.config.mjs`.
@@ -26,7 +27,7 @@ Enforced by the root `.fallowrc.json` boundaries and by `no-restricted-imports` 
 
 **An action must never wrap a read.** `actions.ts` is for mutations. A `listXAction` that only calls `getX()` is the mistake — delete it and read on the server.
 
-Reads are server-rendered: the RSC page calls `data-access`, passes the serialized result down as a prop, and a successful mutation calls `router.refresh()` to re-render that tree (the action already ran `revalidatePath`). See `useRefreshOnSuccess` in `src/hooks/devices/use-devices.ts`. The hooks layer therefore holds `useMutation` only — no `useQuery` over an action.
+Reads are server-rendered: the RSC page calls `data-access`, passes the serialized result down as a prop, and a successful mutation calls `router.refresh()` to re-render that tree (the action already ran `revalidatePath`). The hooks layer therefore holds `useMutation` only — no `useQuery` over an action.
 
 When the client genuinely needs the data itself — polling, infinite scroll, a cache shared across pages — wrap the data-access function in a thin endpoint and fetch that endpoint from the `queryFn`. Never an action.
 
@@ -45,7 +46,7 @@ queryFn: async (): Promise<SerializedDevice[]> => {
 },
 ```
 
-`response.json()` is `any`, so it needs that annotation or `no-unsafe-return` fires. Import `SerializedDevice` as a `type` — `serialization.ts` is `server-only` and a value import would drag Prisma into the browser bundle. That is also why `queryFn` can't call `getDevices` directly: `"server-only"` modules fail the build when reached from `"use client"`, which is exactly what the endpoint exists to bridge.
+`response.json()` is `any`, so it needs that annotation or `no-unsafe-return` fires. Import `SerializedDevice` as a `type` — `serialization.ts` is `server-only` and a value import would drag Prisma into the browser bundle. That is also why `queryFn` can't call `getDevices` directly: `"server-only"` modules fail the build when reached from `"use client"`, which is exactly what the endpoint exists to bridge. `/api/forecast` with `useLatestForecast` is the live example.
 
 ## Actions
 
@@ -62,6 +63,8 @@ export const createXAction = async (input: XInput): Promise<ActionResult<{ id: s
 ```
 
 `safeAction` calls `unstable_rethrow` so `redirect()` / `unauthorized()` signals pass through.
+Neither `safeAction` nor `ActionResult` is in the tree while there are no actions (fallow fails on
+unused files); restore `src/lib/utils/safe-action.ts` and `action-result.ts` from git with the first one.
 
 ## Auth
 
@@ -97,12 +100,12 @@ export const serializeDevice = (device: DeviceFromDb) => ({
 export type SerializedDevice = ReturnType<typeof serializeDevice>;
 ```
 
-The serialize function is the one place with no return annotation — annotating it would defeat the inference the type depends on. See `src/lib/devices/serialization.ts`.
+The serialize function is the one place with no return annotation — annotating it would defeat the inference the type depends on. See `serializeTrafficStats` in `src/lib/traffic-stats/serialization.ts`.
 
 ## Traffic (external API domain)
 
 `src/lib/traffic/` consumes TomTom's Route Monitoring API and is the reference for talking to a
-third party. It differs from `devices/` in two ways worth knowing:
+third party. It differs from the Prisma-backed domains in two ways worth knowing:
 
 - **`tomtom-service.ts`, not `client.ts`.** fallow's `data` zone is a whitelist of filenames, so an
   arbitrary name lands in no zone and `pnpm analyze` fails. `*-service.ts` is on both that list and
