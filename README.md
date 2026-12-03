@@ -37,7 +37,7 @@ pnpm install
 pnpm db:import-traffic-data
 ```
 
-`db:import-traffic-data` starts Postgres if it isn't running and applies the migrations, then loads two datasets. Running it again is safe.
+`db:import-traffic-data` starts Postgres if it isn't running and applies the migrations, then loads two datasets. Running it again is safe. It takes several minutes, mostly for the history, and a re-run is barely faster, because every row is still read and checked. It prints its progress every 10%.
 
 - **The recorded history**, [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped.
 - **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The export is not in Git, so put its folder of 20 `.geojson` files at `frontend/traffic-history.geojson/` first. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
