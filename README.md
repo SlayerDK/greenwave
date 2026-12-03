@@ -15,7 +15,7 @@
 docker compose build
 ```
 
-This builds the images and starts everything. The first build downloads all dependencies once and takes several minutes; later builds reuse them. `docker compose build` builds without starting.
+This builds the images for the compose project. The first build downloads all dependencies once and takes several minutes; later builds reuse them.
 
 | Service          | What it does                                                            | Host port                 |
 | ---------------- | ----------------------------------------------------------------------- | ------------------------- |
@@ -40,7 +40,7 @@ pnpm db:import-traffic-data
 `db:import-traffic-data` starts Postgres if it isn't running and applies the migrations, then loads two datasets. Running it again is safe. It takes several minutes, mostly for the history, and a re-run is barely faster, because every row is still read and checked. It prints its progress every 10%.
 
 - **The recorded history**, [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped.
-- **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The export is not in Git, so put its folder of 20 `.geojson` files at `frontend/traffic-history.geojson/` first. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
+- **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The geojson files are located at `frontend/traffic-history.geojson/`. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
 
 ### 3. up the project
 
@@ -57,15 +57,6 @@ Go to <http://localhost:3000/signup> and create an account with any email addres
 Then open <http://localhost:3000/map>. Within a minute it shows the 13 routes with each segment coloured by its current speed, and it updates every minute without a reload. The **Predicted traffic** map beside it stays empty until the predictor has history to learn from, which step 2 loads.
 
 The traffic is on `/map` and `/history`.
-
-**Linking the routes, once.** The predictor uses a Traffic Stats route's daily shape only when that route is linked to a live route. `link-routes` pairs them by name and prints the pairs, so it needs the live routes the backend creates from its first readings. Run it once the map shows the routes, in a second terminal while the project is up, then restart the predictor so it uses the links at once:
-
-```bash
-pnpm --filter @greenwave/predictor link-routes
-docker compose restart predictor
-```
-
-The links stay in the database, and importing the same export again keeps them valid, so run it again only after `docker compose down --volumes`. Without the Traffic Stats export there is nothing to link, so skip it.
 
 ## Stop and start again
 
