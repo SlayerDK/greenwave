@@ -34,14 +34,13 @@ Run these on the host, from the repository root:
 
 ```bash
 pnpm install
-pnpm db:import-history
-pnpm db:import-traffic-stats
-pnpm --filter @greenwave/predictor link-routes
+pnpm db:import-traffic-data
 ```
 
-- **`db:import-history`** loads [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped, so it is safe to run again.
-- **`db:import-traffic-stats`** loads TomTom's Traffic Stats export: 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. Running it again replaces the earlier import. The export is not in Git: it is the folder of 20 `.geojson` files at `frontend/traffic-history.geojson/`, or another folder you pass as an argument. If your copy has no export, skip this command and the next: `/history` then stays empty, and the forecasts do without the daily shape.
-- **`link-routes`** pairs each live route with the Traffic Stats route of the same name and prints the pairs. It needs the routes the backend creates from its first readings, so run it once the map shows them.
+`db:import-traffic-data` starts Postgres if it isn't running and applies the migrations, then loads two datasets. Running it again is safe.
+
+- **The recorded history**, [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped.
+- **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The export is not in Git, so put its folder of 20 `.geojson` files at `frontend/traffic-history.geojson/` first. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
 
 ### 3. up the project
 
@@ -55,9 +54,18 @@ docker compose up
 
 Go to <http://localhost:3000/signup> and create an account with any email address and a password of at least 8 characters. Nothing is sent: the account exists only in your database.
 
-Then open <http://localhost:3000/map>. Within a minute it shows the 13 routes with each segment coloured by its current speed, and it updates every minute without a reload. The **Predicted traffic** map beside it stays empty until the predictor has history to learn from, which step 4 loads.
+Then open <http://localhost:3000/map>. Within a minute it shows the 13 routes with each segment coloured by its current speed, and it updates every minute without a reload. The **Predicted traffic** map beside it stays empty until the predictor has history to learn from, which step 2 loads.
 
 The traffic is on `/map` and `/history`.
+
+**Linking the routes, once.** The predictor uses a Traffic Stats route's daily shape only when that route is linked to a live route. `link-routes` pairs them by name and prints the pairs, so it needs the live routes the backend creates from its first readings. Run it once the map shows the routes, in a second terminal while the project is up, then restart the predictor so it uses the links at once:
+
+```bash
+pnpm --filter @greenwave/predictor link-routes
+docker compose restart predictor
+```
+
+The links stay in the database, and importing the same export again keeps them valid, so run it again only after `docker compose down --volumes`. Without the Traffic Stats export there is nothing to link, so skip it.
 
 ## Stop and start again
 
@@ -80,7 +88,7 @@ After `down --volumes`, start again from step 2: the accounts, imports and histo
 | Signing up or in fails                                            | Use `http://localhost:3000`, not `127.0.0.1`.                                                                                                                                                                                                     |
 | The map has no streets                                            | `MAPBOX_PUBLIC_TOKEN` is missing or restricted to other URLs. Fix it in `.env`, then run `docker compose up -d`.                                                                                                                                  |
 | "No live data yet", or grey routes                                | No fresh readings arrive: check `docker compose logs adapter-aarhus`. `unauthorized … (check TOMTOM_API_KEY)` means the key cannot read the routes; use `ADAPTER_SOURCE=fixture`. A route with no reading in the last 5 minutes shows as no data. |
-| "No current prediction is available"                              | The predictor has no history from the last 28 days. Do step 4, or see "Running it after 20 December 2026".                                                                                                                                        |
+| "No current prediction is available"                              | The predictor has no history from the last 28 days. Run step 2, then `docker compose restart predictor`.                                                                                                                                          |
 | `link-routes` asks for live routes and Traffic Stats              | Import the Traffic Stats and wait until the map shows the routes, then run it again.                                                                                                                                                              |
 | `.git can't be found` during `pnpm install`                       | Harmless in a copy without Git: only the commit hooks are skipped.                                                                                                                                                                                |
 

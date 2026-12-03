@@ -19,6 +19,7 @@
     "db:seed": "pnpm --filter @greenwave/database seed",
     "db:import-traffic-stats": "pnpm --filter @greenwave/frontend import-traffic-stats",
     "db:import-history": "pnpm --filter @greenwave/predictor import-history",
+    "db:import-traffic-data": "docker compose up -d --wait postgres && pnpm --filter @greenwave/database migrate:deploy && pnpm db:import-history && pnpm db:import-traffic-stats",
     "build-vercel": "prisma generate && prisma migrate deploy && next build",
     "preinstall": "npx only-allow pnpm",
     "postinstall": "pnpm --filter @greenwave/database generate",
