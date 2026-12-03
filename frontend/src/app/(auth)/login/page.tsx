@@ -6,7 +6,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthForm
       mode="login"
-      redirectTo={typeof redirectTo === "string" ? redirectTo : "/"}
+      redirectTo={typeof redirectTo === "string" ? redirectTo : "/map"}
     />
   );
 }
