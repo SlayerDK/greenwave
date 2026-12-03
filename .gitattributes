@@ -1,0 +1,7 @@
+# Files that Linux containers run or read must keep LF line endings, even on a
+# Windows checkout with core.autocrlf=true: sh rejects "set -eu\r", which stops
+# mosquitto-init and with it every service that waits for the broker.
+*.sh                  text eol=lf
+broker/mosquitto.conf text eol=lf
+broker/acl            text eol=lf
+.husky/*              text eol=lf
