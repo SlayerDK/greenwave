@@ -11,6 +11,8 @@
 
 ### 1. Build
 
+Make sure you have all the relevant .env variables, see .env.example as reference. But the zipped repo should include all the right .env variables out of the box.
+
 ```bash
 docker compose build
 ```
@@ -50,7 +52,7 @@ in your bash terminal or WSL run:
 docker compose up
 ```
 
-### 3. Open the map
+### 4. Open the map
 
 Go to <http://localhost:3000/signup> and create an account with any email address and a password of at least 8 characters. Nothing is sent: the account exists only in your database.
 
