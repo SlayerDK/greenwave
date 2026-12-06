@@ -1,3 +1,5 @@
+# GreenWave
+
 ## What you need
 
 - **Docker with Compose v2:** Docker Desktop, or [colima](https://github.com/abiosoft/colima) on macOS. Give it at least **4 GB of memory**, or the frontend build is killed; colima's default is 2 GB, so start it with `colima start --memory 4`. The images take up to about 6 GB of disk.
@@ -44,9 +46,9 @@ pnpm db:import-traffic-data
 - **The recorded history**, [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped.
 - **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The geojson files are located at `frontend/traffic-history.geojson/`. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
 
-### 3. up the project
+### 3. Start the system
 
-in your bash terminal or WSL run:
+Run:
 
 ```bash
 docker compose up

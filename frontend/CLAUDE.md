@@ -224,7 +224,7 @@ Vercel sends the same bearer header automatically.
 ## Traffic stats (historical)
 
 `/history` shows a year of TomTom **Traffic Stats** route-analysis exports, one GeoJSON file per
-route in the git-ignored `traffic-history.geojson/`. The domain is `src/lib/traffic-stats/`, not
+route in `traffic-history.geojson/`. The domain is `src/lib/traffic-stats/`, not
 `traffic-history` — that name already belongs to the 15-minute cron log above.
 
 **What the data is.** Not a day-by-day series: every file averages one date range (199 school-term
@@ -243,7 +243,7 @@ as an equal-width cell.
   list that did not pass through it. About 1,700 rows, read in one uncached query.
 - **Import, don't seed.** `pnpm db:import-traffic-stats [folder]` (`scripts/import-traffic-stats.ts`;
   `[folder]` is relative to `frontend/`) validates every file, then replaces the single dataset in one transaction. It builds its own
-  Prisma client with `createPrismaClient` from `@greenwave/database`, like the seed, which is why `traffic-stats/schema.ts` and
+  Prisma client with `createPrismaClient` from `@greenwave/database`, which is why `traffic-stats/schema.ts` and
   `serialization.ts` carry no `server-only`: tsx cannot load it. Production: run it locally with
   `DATABASE_URL=<neon url>`; dotenv does not override a variable already set. The transaction
   timeout is raised to 60 s because Neon exceeds Prisma's 5 s default.

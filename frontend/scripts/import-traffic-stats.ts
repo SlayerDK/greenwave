@@ -5,12 +5,11 @@
  *   pnpm db:import-traffic-stats [folder]          # defaults to traffic-history.geojson
  *   DATABASE_URL=<neon url> pnpm db:import-traffic-stats   # production
  *
- * The export is git-ignored, so a fresh clone has none: without a folder
- * argument and without the default folder it skips instead of failing, which
- * lets `pnpm db:import-traffic-data` load the history anyway.
+ * Without a folder argument and without the default folder it skips instead
+ * of failing, so `pnpm db:import-traffic-data`, which runs it after the history
+ * import, still succeeds without the export.
  *
- * Builds its own client like database/prisma/seed.ts: `@/lib/config/prisma`
- * validates every app env var and is `server-only`, which plain tsx cannot load.
+ * Builds its own client: `@/lib/config/prisma` validates every app env var.
  */
 import { trafficStatsExportSchema } from "@/lib/traffic-stats/schema";
 import {
