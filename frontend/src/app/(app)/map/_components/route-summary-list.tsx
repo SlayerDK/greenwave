@@ -1,9 +1,5 @@
 import { type SerializedLiveRoute } from "@/lib/traffic/serialization";
 
-/**
- * The data describes Danish roads, so the clock that matters is theirs — and
- * pinning it keeps the server and client markup identical.
- */
 const timeFormat = new Intl.DateTimeFormat("da-DK", {
   timeZone: "Europe/Copenhagen",
   hour: "2-digit",

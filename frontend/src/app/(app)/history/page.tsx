@@ -2,7 +2,6 @@ import { TrafficStatsPanel } from "@/app/(app)/history/_components/traffic-stats
 import { env } from "@/lib/config/env";
 import { getTrafficStats } from "@/lib/traffic-stats/data-access";
 
-/** UTC: the stored dates are calendar days, not instants. */
 const formatDate = (isoDate: string) =>
   new Date(`${isoDate}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",
@@ -34,7 +33,7 @@ export default async function HistoryPage() {
         />
       ) : (
         <p className="text-sm text-muted-foreground">
-          No traffic history imported yet — run{" "}
+          No traffic history imported yet. Run{" "}
           <code>pnpm db:import-traffic-stats</code>.
         </p>
       )}

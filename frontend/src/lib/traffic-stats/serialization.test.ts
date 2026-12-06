@@ -10,10 +10,9 @@ import {
 } from "@/lib/traffic-stats/serialization";
 import { describe, expect, it } from "vitest";
 
-/** A real export trimmed to its metadata and three segments. */
+// a real export cut down to the metadata and three segments
 const parsed = trafficStatsExportSchema.parse(fixture);
 
-/** A second route: same days and slots, fresh segment ids. */
 const otherRoute = (): TrafficStatsExport => {
   const [metadata, ...segments] = structuredClone(parsed).features;
 
@@ -43,7 +42,7 @@ const files: TrafficStatsFile[] = [
   { routeId: 11, data: otherRoute() },
 ];
 
-/** The JSON import types every feature as a union, so the metadata is narrowed by hand. */
+// the JSON import types every feature as a union, so narrow it by hand
 type RawMetadata = {
   dateRanges: unknown[];
   timeSets: { dayToTimeRanges: { timeRanges: string[] }[] }[];
@@ -96,7 +95,7 @@ describe("toTrafficStatsImport", () => {
     ? route.segments.createMany.data
     : [];
 
-  it("sorts slots into one contiguous 06:00–18:00 day", () => {
+  it("sorts slots into one contiguous 06:00-18:00 day", () => {
     expect(data.slotStartMinutes).toHaveLength(24);
     expect(data.slotStartMinutes).toEqual(
       [...(data.slotStartMinutes as number[])].sort((a, b) => a - b),
@@ -209,11 +208,6 @@ type DatasetRow = Parameters<typeof serializeTrafficStats>[0];
 type RouteRow = DatasetRow["routes"][number];
 type SegmentRow = RouteRow["segments"][number];
 
-/**
- * Prisma's create inputs are unions of nested-write shapes, so the import is
- * narrowed back to the row Postgres would return — the round trip the page
- * actually performs.
- */
 const toDatasetRow = (
   data: ReturnType<typeof toTrafficStatsImport>,
 ): DatasetRow => {
@@ -269,7 +263,7 @@ describe("serializeTrafficStats", () => {
     expect(south).toBeGreaterThan(56);
   });
 
-  it("puts the network at exactly 1× in the first slot", () => {
+  it("puts the network at exactly 1x in the first slot", () => {
     expect(stats.networkTravelTimeRatios).toHaveLength(24);
     expect(stats.networkTravelTimeRatios[0]).toBe(1);
     expect(Math.max(...stats.networkTravelTimeRatios)).toBeGreaterThan(1);

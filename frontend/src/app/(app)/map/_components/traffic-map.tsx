@@ -17,11 +17,6 @@ import {
 } from "@/lib/traffic/serialization";
 import { useState } from "react";
 
-/**
- * Matched on `segmentIdStr`, never on the feature `id` — mapbox-gl runs
- * `parseInt` over ids when it builds the tile feature, which silently rounds
- * every TomTom id past Number.MAX_SAFE_INTEGER. Properties survive intact.
- */
 const toSelection = (hit: MapHit | null): Selection | null => {
   const parsed = clickedSegmentSchema.safeParse(hit?.properties);
   if (!hit || !parsed.success) return null;
@@ -41,7 +36,6 @@ export const TrafficMap = ({
   speedLabel = "Current",
 }: {
   featureCollection: TrafficFeatureCollection;
-  /** Only so the popup can name the road a clicked segment belongs to. */
   routes: SerializedLiveRoute[];
   mapboxToken: string;
   mapSync: MapSync;

@@ -22,7 +22,6 @@ describe("observationSchema", () => {
     expect(ids[0]).toBe("1170420026289651713");
     expect(ids.every((id) => /^\d+$/.test(id))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
-    // Why they are strings: as numbers they would not survive JSON.parse.
     expect(ids.some((id) => !Number.isSafeInteger(Number(id)))).toBe(true);
   });
 

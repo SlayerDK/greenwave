@@ -7,12 +7,9 @@ import {
 import { computeBbox } from "@/lib/traffic/serialization";
 import { type Prisma } from "@greenwave/database";
 
-/**
- * No `server-only`, like `traffic/serialization.ts`: the import CLI runs under
- * plain tsx and the tests import it directly. Prisma is imported as a type only.
- */
+// no "server-only" here, the import script loads this file with plain tsx
 
-/** Indexes into the 19 percentiles p5…p95. */
+// indexes into the 19 percentiles p5, p10, ..., p95
 const P10 = 1;
 const P90 = 17;
 
@@ -21,10 +18,6 @@ export type TrafficStatsFile = { routeId: number; data: TrafficStatsExport };
 type Slot = TrafficStatsTimeSet;
 type SegmentFeature = TrafficStatsExport["features"][1];
 
-/**
- * Sorted by start, then required to tile the day without gaps or overlaps —
- * the timeline draws them as adjacent cells.
- */
 const toSlots = (timeSets: readonly TrafficStatsTimeSet[]): Slot[] => {
   const slots = timeSets.toSorted((a, b) => a.startMinute - b.startMinute);
 
@@ -32,17 +25,13 @@ const toSlots = (timeSets: readonly TrafficStatsTimeSet[]): Slot[] => {
     const previous = slots[index - 1];
     if (previous && previous.endMinute !== slot.startMinute)
       throw new Error(
-        `Time sets are not contiguous: ${previous.endMinute} → ${slot.startMinute}`,
+        `Time sets are not contiguous: ${previous.endMinute} -> ${slot.startMinute}`,
       );
   });
 
   return slots;
 };
 
-/**
- * Reorders per-slot results into slot order, requiring exactly one each. This
- * is the alignment invariant every stored list depends on.
- */
 const alignBySlot = <Result extends { timeSet: number }>(
   results: readonly Result[],
   slots: readonly Slot[],
@@ -77,11 +66,6 @@ const DAY_NAMES = [
   "SATURDAY",
 ] as const;
 
-/**
- * The days the averages are taken over: every date in range, minus the
- * excluded weekdays, minus the explicit exclusions. Counted in UTC so a DST
- * change inside the range cannot shift a day.
- */
 const countDays = ({
   from,
   to,
@@ -108,7 +92,6 @@ const assertUnique = (ids: readonly (string | number)[], what: string) => {
     throw new Error(`Duplicate ${what} id: ${duplicate}`);
 };
 
-/** Every file must describe the same days and the same slots. */
 const assertSameShape = (files: readonly TrafficStatsFile[]) => {
   const describe = ({ data }: TrafficStatsFile) => {
     const { dateRanges, timeSets } = data.features[0].properties;
@@ -164,8 +147,7 @@ const toRouteCreate = (
 
   return {
     id: routeId,
-    // From the file's own properties, never the filename: macOS stores
-    // filenames decomposed (NFD), which would not match an NFC search.
+    // not from the filename, macOS stores filenames as NFD
     name: metadata.properties.routeName.normalize("NFC"),
     lengthMeters: Math.round(summaries[0].distance),
     medianTravelTimes: summaries.map((summary) => summary.medianTravelTime),
@@ -185,10 +167,6 @@ const toRouteCreate = (
   };
 };
 
-/**
- * Validated export files → one nested create. The return annotation is the
- * drift guard: a model change that this does not follow stops compiling.
- */
 export const toTrafficStatsImport = (
   files: readonly TrafficStatsFile[],
 ): Prisma.TrafficStatsDatasetCreateInput => {
@@ -234,11 +212,8 @@ type SegmentFromDb = RouteFromDb["segments"][number];
 
 const toIsoDate = (date: Date) => date.toISOString().slice(0, 10);
 
-/**
- * Network travel time per slot relative to the first, weighting each segment's
- * ratio by its first-slot travel time so long, slow segments count for more
- * than short, fast ones — the same thing as summing travel times.
- */
+// weighted by each segment's first-slot travel time, which is the same as
+// summing the travel times
 const toNetworkTravelTimeRatios = (
   segments: readonly SegmentFromDb[],
   slotCount: number,

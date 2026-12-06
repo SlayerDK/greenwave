@@ -45,12 +45,11 @@ services:
       timeout: 20s
       retries: 5
 
-  # ROUTE_IDS uses adapter/src/env.ts's default. It reads nothing
-  # from Postgres, so it does not wait for migrate. Never run it while the host
-  # adapter (pnpm --filter @greenwave/adapter dev) runs: they share a client id.
+  # Don't run this and the adapter on the host at the same time, they use the
+  # same client id.
   adapter-aarhus:
     build: { context: ., dockerfile: adapter/Dockerfile }
-    init: true # forwards SIGTERM to node and reaps children
+    init: true
     environment:
       ADAPTER_SOURCE: ${ADAPTER_SOURCE:?choose tomtom or fixture in .env}
       TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
@@ -62,9 +61,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 10s
 
-  # One-shot: applies pending migrations and exits 0, so it shows as exited.
-  # Never give it restart:. Services that use the database wait for it with
-  # depends_on: { migrate: { condition: service_completed_successfully } }.
+  # Runs the migrations once and exits, so no restart policy here.
   migrate:
     build: { context: ., dockerfile: database/Dockerfile }
     environment:
@@ -72,12 +69,11 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
-  # One instance, keeping its session across restarts and recreation. Never run
-  # it while a host backend (pnpm --filter @greenwave/backend dev) runs: they
-  # share the client id, and each would keep taking the session from the other.
+  # Only one backend at a time. A second one with the same client id (e.g. pnpm
+  # dev on the host) keeps taking over the session.
   backend:
     build: { context: ., dockerfile: backend/Dockerfile }
-    init: true # forwards SIGTERM to node and reaps children
+    init: true
     environment:
       DATABASE_URL: postgresql://greenwave:greenwave@postgres:5432/greenwave
       MQTT_URL: mqtt://mosquitto:1883
@@ -98,9 +94,9 @@ services:
       migrate: { condition: service_completed_successfully }
     restart: unless-stopped
 
-  # MQTT_WS_URL is the browser's address, so never mosquitto:9001, which only
-  # resolves inside the Docker network. Variables are listed rather than using
-  # env_file, which would also hand the app the MQTT passwords.
+  # The browser connects to MQTT_WS_URL, so it has to be localhost and not
+  # mosquitto. The variables are listed one by one because env_file would also
+  # pass the MQTT passwords to the app.
   frontend:
     build: { context: ., dockerfile: frontend/Dockerfile }
     init: true

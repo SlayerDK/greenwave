@@ -46,7 +46,6 @@ const readBuckets = async (
   return bySegment;
 };
 
-/** The profile sees only history from before the day it is scored on. */
 const evaluateCityDay = async (
   prisma: DatabaseClient,
   board: Scoreboard,
@@ -106,8 +105,6 @@ const readArgs = () => {
   const { values } = parseArgs({
     options: {
       days: { type: "string", default: "7" },
-      // A fixed end date makes a reported run reproducible: the scored days
-      // are the ones before it, as they would be on that date.
       until: { type: "string" },
     },
   });
@@ -127,7 +124,6 @@ const readArgs = () => {
 };
 
 const writeReport = async (board: Scoreboard, output: string) => {
-  // No file: an empty CSV under docs/report could pass for a real result.
   if (board.size === 0) {
     throw new Error(
       "No samples: the backtest needs recorded history before each scored day.",

@@ -20,11 +20,6 @@ type MapProps = {
   mapSync: MapSync;
 };
 
-/**
- * Its own component so the forecast and slot arrive as separate props: React
- * Compiler then reuses the collection across clock ticks, and mapbox only
- * re-uploads when the slot or the data change.
- */
 const PredictedMap = ({
   liveCollection,
   forecast,

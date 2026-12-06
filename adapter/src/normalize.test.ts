@@ -11,7 +11,6 @@ const reading = {
   source: "live",
 } as const;
 
-/** The recording as TomTom sent it, and parsed as the adapter parses it. */
 const load = (routeId: string) => {
   const raw = readFileSync(
     new URL(`../fixtures/route-${routeId}.json`, import.meta.url),
@@ -69,7 +68,6 @@ describe("toObservation", () => {
       ({ segmentId, segmentIdStr }) => String(segmentId) !== segmentIdStr,
     );
 
-    // Why it matters: JSON.parse rounds 165 of the 166 ids on this route.
     expect(corrupted).toHaveLength(165);
   });
 

@@ -19,9 +19,7 @@ type Transaction = Prisma.TransactionClient;
 type ClassifiedSegments = ReturnType<typeof classifySegments>;
 
 export type ProcessResult =
-  /** The receipt already exists: a redelivery of a reading already written. */
   | { status: "duplicate" }
-  /** Older than the stored state: counted in the history, state left alone. */
   | { status: "stale" }
   | { status: "current"; state: RouteState };
 
@@ -126,11 +124,7 @@ const upsertRouteState = async (
   });
 };
 
-/**
- * One array per column, for the `unnest` inserts below. `lvl` is typed as the
- * Prisma enum, so a level the database enum lacks fails to compile; as text in
- * SQL it would only fail at run time.
- */
+// lvl is typed as the Prisma enum so a missing enum value fails at compile time
 const toSegmentColumns = (classified: ClassifiedSegments) => ({
   ids: classified.map((segment) => segment.id),
   cur: classified.map((segment) => segment.currentSpeedKmh),
@@ -183,10 +177,6 @@ const writeSegmentHistory = async (
       "relativeSpeedSum" = traffic_segment_history."relativeSpeedSum" + EXCLUDED."relativeSpeedSum"`;
 };
 
-/**
- * One transaction per observation. Every new reading counts in the history,
- * even one that arrives late; only a newer one moves the state.
- */
 export const processObservation = async (
   prisma: DatabaseClient,
   observation: Observation,

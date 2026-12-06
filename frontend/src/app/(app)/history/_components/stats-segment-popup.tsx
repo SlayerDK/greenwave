@@ -19,11 +19,6 @@ export type StatsSelection = {
   latitude: number;
 };
 
-/**
- * Looked up on every render rather than captured at click time, so an open
- * popup follows the timeline. Says "of 06:00 speed", never "free flow": the
- * baseline is the first slot, and plenty of segments are faster later on.
- */
 export const StatsSegmentPopup = ({
   selection,
   routes,

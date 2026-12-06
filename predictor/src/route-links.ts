@@ -1,4 +1,4 @@
-/** Live names may carry TomTom's prefix; exports may be stored decomposed. */
+// export names can be decomposed unicode, live names can have the CW_AU_ prefix
 export const normaliseRouteName = (name: string) =>
   name
     .normalize("NFC")
@@ -7,7 +7,6 @@ export const normaliseRouteName = (name: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Exact matches after normalisation; anything else is left for a human. */
 export const proposeRouteLinks = (
   liveRoutes: readonly { id: string; name: string }[],
   statsRoutes: readonly { id: number; name: string }[],

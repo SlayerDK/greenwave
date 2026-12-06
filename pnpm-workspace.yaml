@@ -6,8 +6,6 @@ packages:
   - predictor
   - frontend
 
-# One version for a dependency several packages share. Packages write
-# "catalog:" instead of a version; `pnpm add <pkg> --save-catalog` adds one.
 catalog:
   zod: ^4.6.5
   typescript: ^5
@@ -18,7 +16,6 @@ catalog:
   "@prisma/adapter-pg": 7.10.0
   pg: ^8.23.0
   vitest: ^4.1.11
-  # Shared by the services and the frontend.
   mqtt: ^5.16.0
   pino: ^10.4.0
   pino-pretty: ^13

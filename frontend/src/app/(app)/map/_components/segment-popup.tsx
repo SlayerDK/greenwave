@@ -56,8 +56,7 @@ const SegmentRows = ({
 
   return (
     <>
-      {/* Without a forecast these values are still the live reading, so they
-          must not appear on the predicted map. */}
+      {/* With no forecast these are still the live values, so hide them */}
       {!(isPrediction && segment.stale) && (
         <SpeedRows segment={segment} speedLabel={speedLabel} />
       )}
@@ -69,11 +68,6 @@ const SegmentRows = ({
   );
 };
 
-/**
- * The feature is looked up from the live collection on every render rather than
- * captured at click time, so an open popup picks up new speeds on the next
- * message instead of showing a frozen reading.
- */
 export const SegmentPopup = ({
   selection,
   features,
@@ -92,8 +86,6 @@ export const SegmentPopup = ({
 
   const segment = feature.properties;
 
-  // Every route's segments share one collection, so the road has to be named
-  // from the segment's own `routeId` rather than assumed.
   const routeName = routes.find(
     ({ summary }) => summary.routeId === segment.routeId,
   )?.summary.routeName;

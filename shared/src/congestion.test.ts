@@ -28,7 +28,7 @@ describe("classifyCongestion", () => {
   });
 
   it("returns exactly the levels CONGESTION_LEVELS lists", () => {
-    // Checked by `pnpm typecheck`: the function and the list cannot drift.
+    // only checked by pnpm typecheck
     expectTypeOf<CongestionLevel>().toEqualTypeOf<
       (typeof CONGESTION_LEVELS)[number]
     >();

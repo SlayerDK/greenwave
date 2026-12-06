@@ -158,7 +158,6 @@ export const RouteTravelTimeChart = ({
         </ComposedChart>
       </ChartContainer>
 
-      {/* The text alternative: the chart's three facts in words. */}
       <p className="text-sm text-muted-foreground">
         {route.name}: {baseline.median} min at {baseline.label} (dashed line).
         Peak {peak.median} min at {peak.label} (

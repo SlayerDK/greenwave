@@ -14,7 +14,7 @@ import { dayTypeOf, localSlotOf, slotsUntilMidnight } from "./slots";
 
 const CITY_ID = "aarhus";
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Neon and a busy laptop can both exceed Prisma's 5 s default. */
+// Prisma's default is 5 s, too short on Neon or a busy laptop
 const TRANSACTION_TIMEOUT_MS = 30_000;
 
 type Current = { rel: number; kmh: number } | null;
@@ -27,7 +27,6 @@ export type ForecastConfig = {
   historyDays: number;
 };
 
-/** One segment's forecast for every slot, aligned with `slotStarts`. */
 export const forecastSegment = ({
   profile,
   shape,
@@ -104,7 +103,6 @@ export const runForecast = async (
     prisma.trafficSegmentState.findMany({ where: { cityId: CITY_ID } }),
   ]);
 
-  // An empty run would replace the last usable forecast with nothing.
   if (profiles.size === 0) {
     logger.warn({ cityId: CITY_ID }, "no recorded history, skipping forecast");
     return;

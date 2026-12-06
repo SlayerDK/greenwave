@@ -7,20 +7,13 @@ import { type CongestionLevel } from "@greenwave/shared";
 import { PauseIcon, PlayIcon } from "lucide-react";
 import { Slider } from "radix-ui";
 
-/** A slot longer than this is drawn as one compressed cell, and marked so. */
 const COMPRESSED_MINUTES = 60;
 
 const colorOf = (level: CongestionLevel) =>
   CONGESTION_STYLE.find((entry) => entry.level === level)?.color;
 
-/**
- * Every slot gets an equal-width cell, whatever its duration, so the
- * 15-minute peak slots are as easy to hit as the 4½-hour midday block.
- *
- * The thumb is exactly one cell wide: Radix keeps the thumb inside the track by
- * offsetting it by up to half its width, which with a one-cell thumb lands it
- * precisely on each cell's centre.
- */
+// The thumb is one cell wide because Radix offsets it by up to half its width
+// to keep it inside the track, which puts it on each cell's centre.
 export const TimeSlotTimeline = ({
   slots,
   levels,
@@ -31,10 +24,8 @@ export const TimeSlotTimeline = ({
   readout,
 }: {
   slots: readonly Slot[];
-  /** The network-wide level per slot, colouring the strip. */
   levels: readonly CongestionLevel[];
   slotIndex: number;
-  /** Called on user input only — it pauses playback. */
   onSlotChange: (slotIndex: number) => void;
   isPlaying: boolean;
   onPlayingChange: (isPlaying: boolean) => void;

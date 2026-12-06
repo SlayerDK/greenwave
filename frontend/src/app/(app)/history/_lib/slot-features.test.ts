@@ -78,7 +78,7 @@ describe("toSlotCollection", () => {
   });
 
   it("applies the live thresholds to 100 / travel-time ratio", () => {
-    // 1.25 → 80% light, 2.1 → 48% heavy, 2.0 → 50% moderate, 1.05 → 95% free.
+    // ratio 1.25 = 80% light, 2.1 = 48% heavy, 2.0 = 50% moderate, 1.05 = 95% free
     expect(congestionAt(1)).toEqual(["light", "heavy"]);
     expect(congestionAt(2)).toEqual(["moderate", "free"]);
   });
@@ -124,7 +124,7 @@ describe("slot helpers", () => {
     expect(toStripLevels([1, 1.89])).toEqual(["free", "moderate"]);
   });
 
-  it("charts minutes with a p10–p90 range", () => {
+  it("charts minutes with a p10-p90 range", () => {
     const [first] = toChartRows(routes[0], toSlots(stats));
 
     expect(first).toEqual({

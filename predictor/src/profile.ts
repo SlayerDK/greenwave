@@ -1,9 +1,8 @@
 import type { DatabaseClient } from "@greenwave/database";
 import type { DayType } from "./slots";
 
-/** A profile cell needs this many separate days before it is trusted. */
 const MIN_DAYS = 3;
-/** Traffic Stats covers 06:00–18:00: quarter hours 24 up to, not including, 72. */
+// Traffic Stats only covers 06:00-18:00 (quarter hours 24 to 71)
 const STATS_FIRST_SLOT = 24;
 const STATS_END_SLOT = 72;
 
@@ -33,7 +32,6 @@ export type SegmentProfile = {
   maxKmh: number;
 };
 
-/** Multiplier on a segment's mean at a quarter hour; null outside the data. */
 export type RouteShape = (slot: number) => number | null;
 
 const cellKey = (dayType: DayType, slot: number) => `${dayType}:${slot}`;
@@ -89,11 +87,6 @@ export const buildProfiles = (rows: readonly ProfileRow[]) => {
   return profiles;
 };
 
-/**
- * The fallback order: the cell, the slot with both day types
- * pooled, the segment's mean scaled by its Traffic Stats route's weekday shape
- * (06:00–18:00 only), then the plain mean.
- */
 export const resolveProfile = (
   profile: SegmentProfile,
   dayType: DayType,
@@ -124,11 +117,6 @@ export const resolveProfile = (
   return { ...mean, source: "mean" };
 };
 
-/**
- * Shape(slot) = the route's mean median travel time ÷ its median in the Traffic
- * Stats slot containing this quarter hour, so a slower slot lowers the speed.
- * Those slots are uneven, hence the lookup by minute range.
- */
 export const buildRouteShape = ({
   slotStartMinutes,
   slotEndMinutes,
@@ -154,10 +142,7 @@ export const buildRouteShape = ({
   };
 };
 
-/**
- * One row per segment, day type and slot, averaging daily means so each day
- * counts once whether a bucket holds 15 pipeline samples or 1 Vercel sample.
- */
+// Average per day first so each day counts once, whatever its sample count
 const readProfileRows = (
   prisma: DatabaseClient,
   cityId: string,
@@ -197,7 +182,6 @@ export const loadProfiles = async (
   until: Date,
 ) => buildProfiles(await readProfileRows(prisma, cityId, since, until));
 
-/** Live route id → the weekday shape of its linked Traffic Stats route. */
 export const loadRouteShapes = async (
   prisma: DatabaseClient,
   cityId: string,

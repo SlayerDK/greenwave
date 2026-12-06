@@ -33,10 +33,8 @@ async function* readDataLines(file: ReadStream) {
   }
 }
 
-/**
- * skipDuplicates makes a re-run safe, and keeps a pipeline bucket (about 15
- * samples) from being overwritten by a recorder bucket (1 sample).
- */
+// skipDuplicates makes a re-run safe, and a recorder row can't overwrite a
+// pipeline bucket
 const insertBatch = async (prisma: DatabaseClient, rows: HistoryRow[]) => {
   const { count } = await prisma.trafficSegmentHistory.createMany({
     data: rows,
@@ -45,10 +43,6 @@ const insertBatch = async (prisma: DatabaseClient, rows: HistoryRow[]) => {
   return count;
 };
 
-/**
- * The row count is unknown until the end, so progress is the share of the
- * compressed file read so far. It runs slightly ahead of the rows inserted.
- */
 const importHistory = async (prisma: DatabaseClient) => {
   const { size } = await stat(EXPORT_FILE);
   const file = createReadStream(EXPORT_FILE);
@@ -57,7 +51,7 @@ const importHistory = async (prisma: DatabaseClient) => {
   let batch: HistoryRow[] = [];
   let nextReportPercent = PROGRESS_STEP_PERCENT;
 
-  console.info(`importing ${path.basename(EXPORT_FILE)}…`);
+  console.info(`importing ${path.basename(EXPORT_FILE)}...`);
   for await (const line of readDataLines(file)) {
     batch.push(parseHistoryLine(line, CITY_ID));
     read += 1;

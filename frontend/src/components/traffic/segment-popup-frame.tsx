@@ -3,7 +3,6 @@
 import { type ReactNode } from "react";
 import { Popup } from "react-map-gl/mapbox";
 
-/** The popup chrome both traffic maps share; each supplies its own rows. */
 export const SegmentPopupFrame = ({
   longitude,
   latitude,

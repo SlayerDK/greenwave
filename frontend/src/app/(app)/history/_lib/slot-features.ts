@@ -11,21 +11,12 @@ import { classifyCongestion, type CongestionLevel } from "@greenwave/shared";
 import { type LineString } from "geojson";
 import { z } from "zod";
 
-/**
- * Only what the layer paints and the click resolves — the popup reads the rest
- * from the serialized segment, so each slot change re-uploads three properties
- * per feature rather than the whole record.
- */
 export type StatsSegmentProperties = {
   segmentKey: string;
   routeId: number;
   congestion: CongestionLevel;
 };
 
-/**
- * Mapbox hands a clicked feature's properties back untyped. Keyed on
- * properties, not the feature `id`: mapbox drops ids that are not numbers.
- */
 export const clickedStatsSegmentSchema = z.object({
   segmentKey: z.string(),
   routeId: z.number(),
@@ -36,10 +27,6 @@ type SegmentLine = {
   geometry: LineString;
 };
 
-/**
- * Built once per dataset so every slot's collection shares the same geometry
- * objects — only the congestion property changes as the timeline moves.
- */
 export const toSegmentLines = ({
   routes,
 }: Pick<SerializedTrafficStats, "routes">): SegmentLine[] =>
@@ -50,13 +37,8 @@ export const toSegmentLines = ({
     })),
   );
 
-/**
- * TomTom's travel-time ratio is against the 06:00 slot, so 100 / ratio is the
- * slot's speed as a percentage of the segment's own 06:00 speed. Fed through
- * the live map's thresholds, so both pages share one set of cut-offs — but
- * measured against 06:00, not free flow. Speeds are always positive here, so
- * "closed" cannot occur.
- */
+// TomTom's travel-time ratio is relative to the 06:00 slot, so this is speed as
+// a percentage of the 06:00 speed (not free flow speed like on the live map).
 export const percentOfBaseline = (travelTimeRatio: number) =>
   Math.round(100 / travelTimeRatio);
 
@@ -101,7 +83,6 @@ export const findStatsSegment = (
 const formatMinute = (minute: number) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
 
-/** 465, 480 → "07:45–08:00". */
 export const formatSlot = (startMinute: number, endMinute: number) =>
   `${formatMinute(startMinute)}–${formatMinute(endMinute)}`;
 
@@ -131,7 +112,6 @@ const peakTravelTimeRatio = ({
 }: SerializedTrafficStatsRoute) =>
   Math.max(...medianTravelTimes) / medianTravelTimes[0];
 
-/** The route whose travel time grows most over its 06:00 level. */
 export const defaultRouteId = (
   routes: readonly SerializedTrafficStatsRoute[],
 ) =>
@@ -143,13 +123,11 @@ export const defaultRouteId = (
     undefined,
   )?.id;
 
-/** The network-wide colour of each timeline cell. */
 export const toStripLevels = (ratios: readonly number[]) =>
   ratios.map((ratio) => levelForRatio(ratio));
 
 const toMinutes = (seconds: number) => Math.round((seconds / 60) * 10) / 10;
 
-/** Travel times in minutes, one row per slot; `range` is p10–p90. */
 export const toChartRows = (
   route: SerializedTrafficStatsRoute,
   slots: readonly Slot[],

@@ -5,7 +5,7 @@ export const HISTORY_CSV_HEADER =
 
 const COLUMN_COUNT = HISTORY_CSV_HEADER.split(",").length;
 
-// Not z.coerce: it would quietly read an empty column as 0.
+// z.coerce.number() would turn an empty column into 0
 const wholeNumber = z.string().regex(/^\d+$/).transform(Number);
 const id = z.string().regex(/^\d+$/);
 
@@ -19,10 +19,6 @@ const rowSchema = z.object({
   typicalSpeed: wholeNumber,
 });
 
-/**
- * One recorder sample as a history bucket. `recordedAt` is the run's UTC
- * quarter hour, and a bucket of one sample stores its values as the sums.
- */
 export const parseHistoryLine = (line: string, cityId: string) => {
   const columns = line.split(",");
   if (columns.length !== COLUMN_COUNT) {

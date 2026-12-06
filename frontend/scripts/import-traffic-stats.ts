@@ -1,16 +1,5 @@
-/**
- * Loads a TomTom Traffic Stats export folder into Postgres, replacing whatever
- * dataset was there.
- *
- *   pnpm db:import-traffic-stats [folder]          # defaults to traffic-history.geojson
- *   DATABASE_URL=<neon url> pnpm db:import-traffic-stats   # production
- *
- * Without a folder argument and without the default folder it skips instead
- * of failing, so `pnpm db:import-traffic-data`, which runs it after the history
- * import, still succeeds without the export.
- *
- * Builds its own client: `@/lib/config/prisma` validates every app env var.
- */
+// Loads a TomTom Traffic Stats export folder into Postgres, replacing the old dataset.
+// Usage: pnpm db:import-traffic-stats [folder]  (default: traffic-history.geojson)
 import { trafficStatsExportSchema } from "@/lib/traffic-stats/schema";
 import {
   toTrafficStatsImport,
@@ -24,9 +13,9 @@ import { z } from "zod";
 
 const DEFAULT_FOLDER = "traffic-history.geojson";
 
-/** The `_N` suffix is TomTom's route index — the only thing taken from a filename. */
 const ROUTE_INDEX = /_(\d+)\.geojson$/;
 
+// own client, because @/lib/config/prisma validates every env var of the app
 const connectionString = z.url().parse(process.env.DATABASE_URL);
 const prisma = createPrismaClient(connectionString);
 
@@ -64,7 +53,7 @@ const importTrafficStats = async () => {
   const data = toTrafficStatsImport(exports);
 
   console.log(
-    `Importing ${exports.length} routes into ${new URL(connectionString).host}…`,
+    `Importing ${exports.length} routes into ${new URL(connectionString).host}...`,
   );
 
   // Neon can take longer than the 5 s default to write ~1,700 rows.

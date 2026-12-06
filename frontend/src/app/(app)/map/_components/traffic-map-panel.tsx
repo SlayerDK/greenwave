@@ -47,12 +47,6 @@ export const TrafficMapPanel = ({
     parseAsInteger.withDefault(DEFAULT_HORIZON_MINUTES),
   );
 
-  /**
-   * One source for every route, merged here rather than served that way so the
-   * geometry is not sent twice. No `useMemo` — React Compiler is on, and the
-   * string key is what keeps this stable across clock ticks; were it to re-run
-   * on every render, mapbox would re-upload the whole collection each time.
-   */
   const staleKey = staleRouteKey(traffic.routes, now);
   const featureCollection = toLiveFeatureCollection(traffic.routes, staleKey);
   const selected = selectForecastSlot(latestForecast, horizonMinutes, now);

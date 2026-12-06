@@ -2,11 +2,7 @@ import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-/**
- * `server-only` throws unless it is resolved under the `react-server` condition.
- * The package ships a zero-byte module for that case; pointing at it directly
- * keeps the `server-only` data layer importable from tests.
- */
+// server-only throws outside react-server, so the tests use its empty module.
 const serverOnlyStub = fileURLToPath(
   new URL("node_modules/server-only/empty.js", import.meta.url),
 );

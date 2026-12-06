@@ -2,7 +2,7 @@
 set -eu
 umask 077
 
-# Reject either missing/empty secret before touching the working password file.
+# Fail early if a password is missing.
 for name in MQTT_ADAPTER_PASSWORD MQTT_BACKEND_PASSWORD; do
   case "$name" in
     MQTT_ADAPTER_PASSWORD) password=${MQTT_ADAPTER_PASSWORD:-} ;;
@@ -18,7 +18,7 @@ tmp="$dir/passwords"
 trap 'rm -f "$tmp"; rmdir "$dir"' EXIT
 trap 'exit 1' HUP INT TERM
 
-# -c is only for the first account. Install both users together, atomically.
+# -c creates a new file, so only the first user gets it.
 mosquitto_passwd -c -b "$tmp" adapter-aarhus "$MQTT_ADAPTER_PASSWORD"
 mosquitto_passwd -b "$tmp" backend "$MQTT_BACKEND_PASSWORD"
 chown mosquitto:mosquitto "$tmp"
