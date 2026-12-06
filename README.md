@@ -1,53 +1,100 @@
-# GreenWave
+## What you need
 
-IoT device and sensor dashboard — Next.js 16, Prisma 7 + PostgreSQL, Better Auth, TanStack Query, Tailwind 4 + shadcn/ui.
+- **Docker with Compose v2:** Docker Desktop, or [colima](https://github.com/abiosoft/colima) on macOS. Give it at least **4 GB of memory**, or the frontend build is killed; colima's default is 2 GB, so start it with `colima start --memory 4`. The images take up to about 6 GB of disk.
+- **Node.js 24 or newer and pnpm 12.6**, to load the data, run the tests and develop. The running system itself needs only Docker. On Node 24, `corepack enable` provides the pinned pnpm; on newer Node, run `npm install -g pnpm@12.6.0`.
+- **A Mapbox access token** (`pk.…`) for the base map. A free account at [mapbox.com](https://www.mapbox.com) has one.
+- **Optional: a TomTom API key** for live data. The 13 routes are Route Monitoring routes set up for Aarhus, so the key needs access to them. Without a key, the adapter replays recorded TomTom responses.
+- **Internet access** for the build and the map tiles, and for TomTom in live mode.
+- **A Unix shell** for the commands below: macOS, Linux, or WSL or Git Bash on Windows.
 
-## Getting started
+## Run it
+
+### 1. Build
+
+Make sure you have all the relevant .env variables, see .env.example as reference. But the zipped repo should include all the right .env variables out of the box.
+
+```bash
+docker compose build
+```
+
+This builds the images for the compose project. The first build downloads all dependencies once and takes several minutes; later builds reuse them.
+
+| Service          | What it does                                                            | Host port                 |
+| ---------------- | ----------------------------------------------------------------------- | ------------------------- |
+| `postgres`       | PostgreSQL 18: routes, latest state, history, forecasts and accounts    | 5432                      |
+| `mosquitto-init` | Writes the broker's password file, then exits                           |                           |
+| `mosquitto`      | The MQTT broker, Mosquitto 2                                            | 1883 MQTT, 9001 WebSocket |
+| `migrate`        | Applies the database migrations, then exits                             |                           |
+| `adapter-aarhus` | Reads the 13 routes every minute and publishes them as observations     |                           |
+| `backend`        | Classifies congestion, writes Postgres and publishes each route's state |                           |
+| `predictor`      | Every 15 minutes, forecasts each quarter hour until midnight            |                           |
+| `frontend`       | The web app                                                             | 3000                      |
+
+### 2. Load the traffic data
+
+Run these on the host, from the repository root:
 
 ```bash
 pnpm install
-cp .env.example .env        # a .env with a generated BETTER_AUTH_SECRET is already present
-# Set MQTT_ADAPTER_PASSWORD and MQTT_BACKEND_PASSWORD in .env first.
-# Generate each separately with: openssl rand -hex 16
-pnpm db:up                  # Postgres and the local MQTT broker via Docker Compose
-pnpm db:migrate             # create the schema
-pnpm db:seed                # optional demo data
-pnpm db:import-traffic-stats # optional: load traffic-history.geojson/ for /history
-pnpm dev
+pnpm db:import-traffic-data
 ```
 
-Then sign up at http://localhost:3000/signup.
+`db:import-traffic-data` starts Postgres if it isn't running and applies the migrations, then loads two datasets. Running it again is safe. It takes several minutes, mostly for the history, and a re-run is barely faster, because every row is still read and checked. It prints its progress every 10%.
 
-The [broker guide](broker/README.md) covers local MQTT access, password rotation and
-`pnpm broker:verify`, which runs the broker acceptance checks in a disposable Compose project.
+- **The recorded history**, [`data/traffic-history/traffic-history.csv.gz`](data/traffic-history/README.md), which is in the repository: 2.1 million real TomTom readings for the 13 routes, every 15 minutes from 2 to 23 November 2026. The predictor learns each segment's typical speed at each time of day from them. Rows already present are skipped.
+- **TomTom's Traffic Stats export:** 20 routes, each with one typical weekday from 06:00 to 18:00, averaged over 199 school-term weekdays. It fills `/history`, and the predictor uses its daily shape where its own history is thin. The geojson files are located at `frontend/traffic-history.geojson/`. Without it, the command says it skipped the Traffic Stats and `/history` stays empty. Each import replaces the previous one.
 
-## Scripts
+### 3. up the project
 
-`dev` · `build` · `start` · `lint` · `format` · `typecheck` · `test` · `analyze` · `analyze:ci` · `db:up` · `db:down` · `db:migrate` · `db:push` · `db:generate` · `db:seed` · `db:import-traffic-stats` · `build-prod` · `start-prod` · `build-vercel`
+in your bash terminal or WSL run:
 
-## Deployment
+```bash
+docker compose up
+```
 
-### Vercel
+### 4. Open the map
 
-Production is frozen until after the hand-in: `vercel.json` skips every build, so the deployed recorder keeps running while `main` changes. Traffic history is recorded every 15 minutes by a long-running GitHub Actions workflow calling `/api/cron/traffic-history`, because Vercel's Hobby plan only allows daily crons. Its timestamps are UTC, so Neon shows them an hour behind Danish time (two in summer); `CLAUDE.md` has the query that converts them.
+Go to <http://localhost:3000/signup> and create an account with any email address and a password of at least 8 characters. Nothing is sent: the account exists only in your database.
 
-1. In Vercel, add a new project and import this repo. Build, ignore and region settings come from `vercel.json`. The first build fails until steps 3–4 are done; that is expected.
-2. In the project's **Storage** tab, create a **Neon** database in AWS Frankfurt (`eu-central-1`), Free plan, connected to **Production**. This sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-3. Set these **Production** environment variables:
-   - `BETTER_AUTH_SECRET` — `openssl rand -base64 32`
-   - `BETTER_AUTH_URL` — `https://<project>.vercel.app`
-   - `TOMTOM_API_KEY`, `MAPBOX_PUBLIC_TOKEN`
-   - `CRON_SECRET` — `openssl rand -hex 32`
-   - `ENABLE_EXPERIMENTAL_COREPACK` = `1` (lets Vercel use the pinned pnpm 12)
-4. Redeploy — existing deployments don't pick up new variables. The build applies migrations. Then sign up at `/signup` (the new database has no users). If your Mapbox token is URL-restricted, allow the Vercel domain.
-5. In GitHub → Settings → Secrets and variables → Actions, add secret `CRON_SECRET` (same value) and variable `APP_URL` = the production domain.
-6. Actions → **Traffic history** → **Run workflow** to start it. Each run calls once per 15-minute slot for almost six hours, then starts the next run; the schedule at minutes 7, 22, 37 and 52 (UTC) restarts it if that chain breaks. A second run in the same 15-minute slot reports `inserted: 0` by design.
-7. Load the historical Traffic Stats export (git-ignored, so not in the deploy) from your machine once the migration has deployed: `DATABASE_URL="<Neon URL>" pnpm db:import-traffic-stats`. It prints the target host before writing and replaces any earlier import.
+Then open <http://localhost:3000/map>. Within a minute it shows the 13 routes with each segment coloured by its current speed, and it updates every minute without a reload. The **Predicted traffic** map beside it stays empty until the predictor has history to learn from, which step 2 loads.
 
-### Docker
+The traffic is on `/map` and `/history`.
 
-`Dockerfile` builds a standalone Next.js image (`STANDALONE_BUILD=1`). `start-prod` applies migrations before booting the server. `CRON_SECRET` is required here too, and something must call the cron endpoint every 15 minutes.
+## Stop and start again
 
-## Conventions
+```bash
+docker compose stop             # stop everything; docker compose start resumes
+docker compose down             # remove the containers; the data stays
+docker compose up -d            # start again, with --build after code changes
+docker compose down --volumes   # also delete the database and the broker's state
+```
 
-See `CLAUDE.md` for the layering rules, and `NEXTJS_FULLSTACK_TEMPLATE.md` for the template they come from.
+After `down --volumes`, start again from step 2: the accounts, imports and history are gone. After you change `.env`, run `docker compose up -d`, which recreates the containers that use the changed values; `restart` keeps the old ones. To change an MQTT password, follow [broker/README.md](broker/README.md#operate).
+
+## Troubleshooting
+
+| Problem                                                           | Fix                                                                                                                                                                                                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `required variable … is missing a value: set it in .env`          | Fill in `.env` as in step 1. Compose checks every service's variables, even when it starts only some of them.                                                                                                                                     |
+| The frontend build fails with `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL` | Docker ran out of memory. Give it 4 GB: `colima stop && colima start --memory 4`, or Docker Desktop → Settings → Resources.                                                                                                                       |
+| `port is already allocated`                                       | Another program uses port 5432, 1883, 9001 or 3000, such as a local Postgres or `pnpm dev`. Stop it.                                                                                                                                              |
+| Signing up or in fails                                            | Use `http://localhost:3000`, not `127.0.0.1`.                                                                                                                                                                                                     |
+| The map has no streets                                            | `MAPBOX_PUBLIC_TOKEN` is missing or restricted to other URLs. Fix it in `.env`, then run `docker compose up -d`.                                                                                                                                  |
+| "No live data yet", or grey routes                                | No fresh readings arrive: check `docker compose logs adapter-aarhus`. `unauthorized … (check TOMTOM_API_KEY)` means the key cannot read the routes; use `ADAPTER_SOURCE=fixture`. A route with no reading in the last 5 minutes shows as no data. |
+| "No current prediction is available"                              | The predictor has no history from the last 28 days. Run step 2, then `docker compose restart predictor`.                                                                                                                                          |
+| `link-routes` asks for live routes and Traffic Stats              | Import the Traffic Stats and wait until the map shows the routes, then run it again.                                                                                                                                                              |
+| `.git can't be found` during `pnpm install`                       | Harmless in a copy without Git: only the commit hooks are skipped.                                                                                                                                                                                |
+
+## Where things are
+
+| Path                    | Contents                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `adapter/`              | Reads TomTom and publishes observations; recorded responses in `fixtures/`       |
+| `broker/`               | Mosquitto's configuration, access rules and acceptance checks                    |
+| `backend/`              | Classification, storage and state publishing                                     |
+| `predictor/`            | The forecast job, the backtest, and the history import and route linking         |
+| `frontend/`             | The Next.js app and the Traffic Stats import                                     |
+| `shared/`               | MQTT topics, message schemas and congestion thresholds, shared by the containers |
+| `database/`             | Prisma schema, migrations and client                                             |
+| `data/traffic-history/` | The recorded history                                                             |
+| `docs/`                 | Work plan, implementation plans, designs, report drafts and verification runs    |

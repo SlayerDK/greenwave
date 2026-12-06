@@ -35,7 +35,7 @@ const COPY = {
   },
   signup: {
     title: "Create an account",
-    description: "Sign up to start monitoring your devices.",
+    description: "Sign up to follow live traffic in Aarhus.",
     submit: "Sign up",
     prompt: "Already have an account? ",
     linkLabel: "Sign in",

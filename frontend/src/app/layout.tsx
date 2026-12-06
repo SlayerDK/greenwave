@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "GreenWave",
-  description: "IoT device and sensor dashboard",
+  description: "Live traffic for Aarhus",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

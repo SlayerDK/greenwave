@@ -5,6 +5,10 @@
  *   pnpm db:import-traffic-stats [folder]          # defaults to traffic-history.geojson
  *   DATABASE_URL=<neon url> pnpm db:import-traffic-stats   # production
  *
+ * The export is git-ignored, so a fresh clone has none: without a folder
+ * argument and without the default folder it skips instead of failing, which
+ * lets `pnpm db:import-traffic-data` load the history anyway.
+ *
  * Builds its own client like database/prisma/seed.ts: `@/lib/config/prisma`
  * validates every app env var and is `server-only`, which plain tsx cannot load.
  */
@@ -14,6 +18,7 @@ import {
   type TrafficStatsFile,
 } from "@/lib/traffic-stats/serialization";
 import { createPrismaClient } from "@greenwave/database";
+import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
@@ -41,7 +46,15 @@ const readExport = async (folder: string, file: string) => {
 };
 
 const importTrafficStats = async () => {
-  const folder = process.argv[2] ?? DEFAULT_FOLDER;
+  const folderArgument = process.argv[2];
+  if (!folderArgument && !existsSync(DEFAULT_FOLDER)) {
+    console.log(
+      `Skipped: no Traffic Stats export at frontend/${DEFAULT_FOLDER}/, so /history stays empty.`,
+    );
+    return;
+  }
+
+  const folder = folderArgument ?? DEFAULT_FOLDER;
   const files = (await readdir(folder)).filter((file) =>
     file.endsWith(".geojson"),
   );
