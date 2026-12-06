@@ -11,6 +11,9 @@ import { createMessageHandler } from "./message-handler";
 import type { Metrics } from "./metrics";
 import { processObservation } from "./process-observation";
 
+/** The persistent session's name: a new one after recreation would lose the queue. */
+const CLIENT_ID = "backend-1";
+
 /**
  * Connects only after the handler is installed: a resumed session replays its
  * queue right after the CONNACK, and MQTT.js's default handler would
@@ -33,7 +36,7 @@ export const startMqtt = ({
   const client = mqtt.connect(env.MQTT_URL, {
     manualConnect: true,
     protocolVersion: 5,
-    clientId: env.BACKEND_CLIENT_ID,
+    clientId: CLIENT_ID,
     clean: false,
     properties: { sessionExpiryInterval: 3600, receiveMaximum: 32 },
     username: "backend",
@@ -62,10 +65,7 @@ export const startMqtt = ({
 
   // A normal subscription, renewed on every connect in case the session expired.
   client.on("connect", ({ sessionPresent }) => {
-    logger.info(
-      { clientId: env.BACKEND_CLIENT_ID, sessionPresent },
-      "connected",
-    );
+    logger.info({ clientId: CLIENT_ID, sessionPresent }, "connected");
     client
       .subscribeAsync(observationTopic("+", "+"), { qos: 1 })
       .catch(onFatal);

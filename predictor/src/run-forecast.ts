@@ -12,6 +12,7 @@ import {
 } from "./profile";
 import { dayTypeOf, localSlotOf, slotsUntilMidnight } from "./slots";
 
+const CITY_ID = "aarhus";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Neon and a busy laptop can both exceed Prisma's 5 s default. */
 const TRANSACTION_TIMEOUT_MS = 30_000;
@@ -22,12 +23,11 @@ type SourceCounts = Record<ProfileSource, number>;
 export type ForecastConfig = {
   prisma: DatabaseClient;
   logger: Logger;
-  cityIds: readonly string[];
   tauMinutes: number;
   historyDays: number;
 };
 
-/** Pure: one segment's forecast for every slot, aligned with `slotStarts`. */
+/** One segment's forecast for every slot, aligned with `slotStarts`. */
 export const forecastSegment = ({
   profile,
   shape,
@@ -89,10 +89,9 @@ export const forecastSegment = ({
   return { relativeSpeedPcts, speedsKmh };
 };
 
-const forecastCity = async (
+export const runForecast = async (
   { prisma, logger, tauMinutes, historyDays }: ForecastConfig,
-  cityId: string,
-  now: Date,
+  now = new Date(),
 ) => {
   const startedAt = Date.now();
   const slotStarts = slotsUntilMidnight(now);
@@ -100,14 +99,14 @@ const forecastCity = async (
 
   const since = new Date(now.getTime() - historyDays * DAY_MS);
   const [profiles, shapes, states] = await Promise.all([
-    loadProfiles(prisma, cityId, since, now),
-    loadRouteShapes(prisma, cityId),
-    prisma.trafficSegmentState.findMany({ where: { cityId } }),
+    loadProfiles(prisma, CITY_ID, since, now),
+    loadRouteShapes(prisma, CITY_ID),
+    prisma.trafficSegmentState.findMany({ where: { cityId: CITY_ID } }),
   ]);
 
   // An empty run would replace the last usable forecast with nothing.
   if (profiles.size === 0) {
-    logger.warn({ cityId }, "no recorded history, skipping forecast");
+    logger.warn({ cityId: CITY_ID }, "no recorded history, skipping forecast");
     return;
   }
 
@@ -130,7 +129,7 @@ const forecastCity = async (
     mean: 0,
   };
   const segments = [...profiles.entries()].map(([key, profile]) => ({
-    cityId,
+    cityId: CITY_ID,
     routeId: profile.routeId,
     segmentId: profile.segmentId,
     ...forecastSegment({
@@ -147,14 +146,14 @@ const forecastCity = async (
   await prisma.$transaction(
     async (tx) => {
       const run = await tx.trafficForecastRun.create({
-        data: { cityId, generatedAt: now, slotStarts, tauMinutes },
+        data: { cityId: CITY_ID, generatedAt: now, slotStarts, tauMinutes },
       });
       await tx.trafficSegmentForecast.createMany({
         data: segments.map((segment) => ({ ...segment, runId: run.id })),
       });
       await tx.trafficForecastRun.deleteMany({
         where: {
-          cityId,
+          cityId: CITY_ID,
           generatedAt: { lt: new Date(now.getTime() - DAY_MS) },
         },
       });
@@ -164,7 +163,7 @@ const forecastCity = async (
 
   logger.info(
     {
-      cityId,
+      cityId: CITY_ID,
       segments: segments.length,
       slots: slotStarts.length,
       liveDeviations: currentBySegment.size,
@@ -173,10 +172,4 @@ const forecastCity = async (
     },
     "forecast run",
   );
-};
-
-export const runForecast = async (config: ForecastConfig, now = new Date()) => {
-  for (const cityId of config.cityIds) {
-    await forecastCity(config, cityId, now);
-  }
 };

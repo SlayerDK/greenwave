@@ -1,5 +1,5 @@
 ls:
-  "{frontend,shared,database,adapter,backend,predictor,loadgen}/src/**":
+  "{frontend,shared,database,adapter,backend,predictor}/src/**":
     .ts: kebab-case
     .tsx: kebab-case
     .css: kebab-case

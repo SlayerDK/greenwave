@@ -4,7 +4,6 @@ import {
   ALL_STATUSES,
   cityOfStatusTopic,
   observationTopic,
-  SHARED_OBSERVATIONS,
   stateTopic,
   statusTopic,
 } from "./topics";
@@ -21,9 +20,6 @@ describe("topics", () => {
   });
 
   it("subscribes to every city and route", () => {
-    expect(SHARED_OBSERVATIONS).toBe(
-      "$share/backend/greenwave/v1/+/routes/+/observations",
-    );
     expect(ALL_STATES).toBe("greenwave/v1/+/routes/+/state");
     expect(ALL_STATUSES).toBe("greenwave/v1/+/adapter/status");
   });

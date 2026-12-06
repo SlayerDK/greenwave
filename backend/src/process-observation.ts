@@ -127,8 +127,9 @@ const upsertRouteState = async (
 };
 
 /**
- * One array per column, for the `unnest` inserts below. `lvl` is typed through
- * the Prisma enum: it goes into SQL as text, which would bypass the drift guard.
+ * One array per column, for the `unnest` inserts below. `lvl` is typed as the
+ * Prisma enum, so a level the database enum lacks fails to compile; as text in
+ * SQL it would only fail at run time.
  */
 const toSegmentColumns = (classified: ClassifiedSegments) => ({
   ids: classified.map((segment) => segment.id),

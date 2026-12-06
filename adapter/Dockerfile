@@ -1,7 +1,6 @@
 # Built from the repo root: docker compose build adapter-aarhus, or docker build -f adapter/Dockerfile .
 # The pattern every Node container copies; see docs/implementation-plans/02-migrate.md.
 
-# Pin the minor version (check Docker Hub), the same one in every Dockerfile.
 FROM node:24.22-alpine
 # Prisma needs OpenSSL on Alpine.
 RUN apk add --no-cache openssl && corepack enable

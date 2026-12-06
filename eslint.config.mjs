@@ -104,7 +104,7 @@ const eslintConfig = defineConfig([
       "frontend/src/app/**/_lib/**/data-access.ts",
       "frontend/src/app/**/_lib/**/actions.ts",
       "frontend/src/app/**/_lib/**/serialization.ts",
-      // Command-line scripts build their own client, like the seed.
+      // Command-line scripts build their own client.
       "frontend/scripts/**",
     ],
     rules: {

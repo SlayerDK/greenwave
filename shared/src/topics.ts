@@ -7,8 +7,6 @@ export const stateTopic = (cityId: string, routeId: string) =>
 export const statusTopic = (cityId: string) =>
   `${ROOT}/${cityId}/adapter/status`;
 
-/** The backend's shared subscription: the broker hands each message to one copy. */
-export const SHARED_OBSERVATIONS = `$share/backend/${ROOT}/+/routes/+/observations`;
 export const ALL_STATES = `${ROOT}/+/routes/+/state`;
 export const ALL_STATUSES = `${ROOT}/+/adapter/status`;
 

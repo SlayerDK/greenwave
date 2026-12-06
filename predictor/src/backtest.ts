@@ -1,5 +1,5 @@
 import { createPrismaClient, type DatabaseClient } from "@greenwave/database";
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { env } from "./env";
@@ -13,6 +13,7 @@ import {
 import { loadProfiles, loadRouteShapes, segmentKey } from "./profile";
 import { localDateOf, previousLocalDays, slotsUntilMidnight } from "./slots";
 
+const CITY_ID = "aarhus";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const readBuckets = async (
@@ -108,7 +109,6 @@ const readArgs = () => {
       // A fixed end date makes a reported run reproducible: the scored days
       // are the ones before it, as they would be on that date.
       until: { type: "string" },
-      out: { type: "string" },
     },
   });
   const days = Number(values.days);
@@ -116,14 +116,14 @@ const readArgs = () => {
     throw new Error("--days must be a positive whole number");
   }
   const now = parseUntil(values.until);
-  const defaultOutput = path.join(
+  const output = path.join(
     "..",
     "docs",
     "report",
     `backtest-${localDateOf(now)}.csv`,
   );
 
-  return { now, days, output: values.out ?? defaultOutput };
+  return { now, days, output };
 };
 
 const writeReport = async (board: Scoreboard, output: string) => {
@@ -134,7 +134,6 @@ const writeReport = async (board: Scoreboard, output: string) => {
     );
   }
 
-  await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, toCsv(board));
   console.info(`wrote ${output}`);
 };
@@ -145,10 +144,8 @@ const main = async () => {
   const board: Scoreboard = new Map();
 
   try {
-    for (const cityId of env.CITY_IDS) {
-      for (const dayStart of previousLocalDays(now, days)) {
-        await evaluateCityDay(prisma, board, cityId, dayStart);
-      }
+    for (const dayStart of previousLocalDays(now, days)) {
+      await evaluateCityDay(prisma, board, CITY_ID, dayStart);
     }
   } finally {
     await prisma.$disconnect();

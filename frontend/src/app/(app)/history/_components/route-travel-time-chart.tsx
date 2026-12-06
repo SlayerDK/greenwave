@@ -29,19 +29,14 @@ import {
   YAxis,
 } from "recharts";
 
-/**
- * One series, so one hue — blue, kept clear of the congestion ramp's
- * red/orange/yellow/green so the chart never reads as a congestion level.
- * The band is the same hue at low opacity: it belongs to the line.
- */
 const chartConfig = {
   median: {
     label: "Median",
-    theme: { light: "oklch(0.55 0.15 255)", dark: "oklch(0.72 0.12 255)" },
+    color: "oklch(0.55 0.15 255)",
   },
   range: {
     label: "10th–90th percentile",
-    theme: { light: "oklch(0.55 0.15 255)", dark: "oklch(0.72 0.12 255)" },
+    color: "oklch(0.55 0.15 255)",
   },
 } satisfies ChartConfig;
 

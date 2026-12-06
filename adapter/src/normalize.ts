@@ -27,10 +27,8 @@ const toPositions = (points: TomTomPoint[]): Position[] =>
   points.map(toPosition);
 
 /**
- * TomTom prefixes the twelve Aarhus corridor routes with an internal marker —
+ * TomTom prefixes the Aarhus corridor routes with an internal marker —
  * "CW_AU_Randersvej sydgående" — while the two Ringvejen routes carry none.
- * Trimmed rather than replaced from a curated table so an upstream rename
- * reaches the UI instead of silently disagreeing with it.
  */
 const ROUTE_NAME_PREFIX = "CW_AU_";
 

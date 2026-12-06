@@ -13,7 +13,7 @@ with a `package.json` is a pnpm workspace package named `@greenwave/<directory>`
 ```
 compose.yaml   pnpm-workspace.yaml   package.json   tsconfig.base.json   (and the lint/test configs)
 shared/      @greenwave/shared     MQTT topics, message schemas, congestion rules (no container)
-database/    @greenwave/database   Prisma schema, migrations, client, seed        → migrate
+database/    @greenwave/database   Prisma schema, migrations, client              → migrate
 broker/      Mosquitto config, ACL and verification (not a pnpm package)                        → mosquitto
 adapter/  backend/  predictor/                                          → one container each
 frontend/    @greenwave/frontend   the Next.js app; its rules are in frontend/CLAUDE.md
@@ -48,7 +48,7 @@ Run every check from the root.
 | `pnpm analyze:ci`              | fallow changed-file gate (pre-push + CI)                               |
 | `pnpm db:up` / `db:down`       | Local Postgres and MQTT broker                                         |
 | `pnpm broker:verify`           | Isolated real-broker acceptance checks                                 |
-| `pnpm db:migrate` / `db:seed`  | Prisma migrate / seed                                                  |
+| `pnpm db:migrate`              | Prisma migrate                                                         |
 | `pnpm db:generate`             | Prisma client (also runs on `pnpm install`)                            |
 | `pnpm db:import-traffic-stats` | Load the Traffic Stats export                                          |
 | `pnpm db:import-history`       | Load the recorded traffic history (`data/traffic-history/`)            |
@@ -69,8 +69,8 @@ its config lives in `database/`.
 - `pnpm build-vercel` runs `prisma generate && prisma migrate deploy && next build`. Generate is
   explicit because the generated client is git-ignored and must not depend on `postinstall`. It
   predates the move into `frontend/` and no longer runs as written; nothing runs it while frozen.
-- `database/prisma.config.ts` prefers `DATABASE_URL_UNPOOLED`: Migrate's advisory lock cannot be held
-  through Neon's pooled `DATABASE_URL`. The runtime keeps the pooled URL.
+- Migrate's advisory lock cannot be held through Neon's pooled `DATABASE_URL`: run it with
+  `DATABASE_URL` set to Neon's direct `DATABASE_URL_UNPOOLED`. The runtime keeps the pooled URL.
 - Functions are pinned to `fra1`, next to the Neon database in AWS Frankfurt.
 - `ENABLE_EXPERIMENTAL_COREPACK=1` must be set on Vercel: it natively runs pnpm 6–10, and
   `packageManager` pins pnpm 12 (whose `allowBuilds` older versions ignore).

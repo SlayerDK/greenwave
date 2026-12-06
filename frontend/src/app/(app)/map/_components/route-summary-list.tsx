@@ -18,10 +18,6 @@ const formatDelay = (seconds: number) => {
   return minutes >= 1 ? `+${minutes} min delay` : `+${seconds} s delay`;
 };
 
-/**
- * Listed in registry order rather than sorted by delay: the order has to stay
- * put across a poll, and rows that reshuffle every minute are unreadable.
- */
 export const RouteSummaryList = ({
   routes,
 }: {
