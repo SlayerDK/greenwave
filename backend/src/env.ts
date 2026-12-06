@@ -11,7 +11,6 @@ const envSchema = z.object({
 
 export type BackendEnv = z.infer<typeof envSchema>;
 
-/** Exits with every problem listed, rather than a ZodError's stack. */
 export const readEnv = (): BackendEnv => {
   const parsed = envSchema.safeParse(process.env);
   if (parsed.success) return parsed.data;

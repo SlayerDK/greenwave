@@ -101,10 +101,8 @@ model Reading {
   @@map("reading")
 }
 
-/// Mirrors CONGESTION_LEVELS in shared/. The backend assigns
-/// classifyCongestion's result to this column, so a level added on one side
-/// only stops compiling. Never derive the Zod list from this enum: shared/ is
-/// value-imported by browser code, which must not pull in Prisma.
+/// Same values as CONGESTION_LEVELS in shared/. Kept as two lists because
+/// shared/ runs in the browser and can't import Prisma.
 enum TrafficCongestion {
   free
   light
@@ -115,11 +113,9 @@ enum TrafficCongestion {
   @@map("traffic_congestion")
 }
 
-/// A monitored route of one city. Upserted by the backend from every observation.
 model TrafficRoute {
   cityId    String
   id        String
-  /// Without TomTom's CW_AU_ prefix.
   name      String
   lengthM   Int
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -132,16 +128,12 @@ model TrafficRoute {
   @@map("traffic_route")
 }
 
-/// Static geometry, inserted once (createMany + skipDuplicates). `id` is
-/// TomTom's segmentIdStr; segment ids are unique across Aarhus's routes, but
-/// the key includes the route anyway.
 model TrafficSegment {
   cityId      String
   routeId     String
   id          String
   ordinal     Int
   lengthM     Int
-  /// GeoJSON [longitude, latitude] pairs.
   coordinates Json
 
   route TrafficRoute         @relation(fields: [cityId, routeId], references: [cityId, id], onDelete: Cascade)
@@ -152,8 +144,8 @@ model TrafficSegment {
   @@map("traffic_segment")
 }
 
-/// The newest reading of a route, and the two flags with the streaks that
-/// switch them. Written only when an observation is newer than `observedAt`.
+/// A flag flips after FLAG_SWITCH_READINGS readings in a row disagree with it.
+/// *PendingSince is the first of those readings and *Streak counts them.
 model TrafficRouteState {
   cityId               String
   routeId              String
@@ -164,11 +156,8 @@ model TrafficRouteState {
   delaySec             Int
   passable             Boolean
 
-  /// When the flag is on: the first reading of the run that switched it on.
   congestedSince              DateTime? @db.Timestamptz(3)
-  /// First reading of the current run that disagrees with the flag, if any.
   congestedPendingSince       DateTime? @db.Timestamptz(3)
-  /// Length of that run; the flag switches when it reaches FLAG_SWITCH_READINGS.
   congestedStreak             Int       @default(0)
   slowerThanUsualSince        DateTime? @db.Timestamptz(3)
   slowerThanUsualPendingSince DateTime? @db.Timestamptz(3)
@@ -180,7 +169,6 @@ model TrafficRouteState {
   @@map("traffic_route_state")
 }
 
-/// The newest reading of each segment, written with its route state.
 model TrafficSegmentState {
   cityId           String
   routeId          String
@@ -199,11 +187,9 @@ model TrafficSegmentState {
   @@map("traffic_segment_state")
 }
 
-/// One row per segment per UTC quarter hour of `observedAt`. Sums, not
-/// averages: adding to a sum is exact, and the mean is sum / sampleCount.
-/// Time-first key so writes append at the index's right edge. No relations:
-/// an append-only log must never be cascade-deleted with its route. Fixture
-/// readings never land here.
+/// One row per segment per UTC quarter hour. Speeds are sums, divide by sampleCount for the mean.
+/// No relation to the route tables, so deleting a route keeps its history. The
+/// two recorder tables below work the same way.
 model TrafficSegmentHistory {
   bucketStart      DateTime @db.Timestamptz(3)
   cityId           String
@@ -219,8 +205,6 @@ model TrafficSegmentHistory {
   @@map("traffic_segment_history")
 }
 
-/// One row per observation the backend has processed; the insert that finds
-/// the row already there is how a duplicate delivery is detected.
 model TrafficObservationReceipt {
   eventId    String   @id
   receivedAt DateTime @default(now()) @db.Timestamptz(3)
@@ -229,17 +213,9 @@ model TrafficObservationReceipt {
   @@map("traffic_observation_receipt")
 }
 
-/// The proof of concept's log: the frozen Vercel recorder writes it in Neon,
-/// and `pnpm db:import-history` loads a CSV copy of it (data/traffic-history/)
-/// into TrafficSegmentHistory. Route ids are integers here.
-///
-/// One row per segment per 15-minute run.
-/// `recordedAt` is the run's UTC quarter hour, not the read time, and is part of the key: a
-/// duplicated or retried trigger collides and is skipped instead of
-/// double-counted. Time-first so each run appends at the index's right edge.
-/// No relation to TrafficRoute or TrafficSegment: an append-only log must never
-/// be cascade-deleted with them. `confidence` is null on rows recorded before
-/// 2 Nov 2026, when it was added.
+/// Log from the proof-of-concept Vercel recorder, one row per segment per
+/// 15 minute run.
+/// recordedAt is the run's UTC quarter hour. confidence is null before 2 Nov 2026.
 model TrafficHistory {
   recordedAt    DateTime
   routeId       Int
@@ -254,9 +230,7 @@ model TrafficHistory {
   @@map("traffic_history")
 }
 
-/// The route-level half of the same run: one row per route that answered,
-/// keyed and deduplicated exactly like TrafficHistory, and for the same reason
-/// without relations. Travel times are in seconds.
+/// Route rows from the same recorder runs. Times are in seconds.
 model TrafficRouteHistory {
   recordedAt        DateTime
   routeId           Int
@@ -271,8 +245,7 @@ model TrafficRouteHistory {
   @@map("traffic_route_history")
 }
 
-/// Which Traffic Stats route a live route corresponds to. No relation: the
-/// Traffic Stats import replaces its routes wholesale, which would cascade.
+/// No relation because the Traffic Stats import deletes and recreates its routes.
 model TrafficStatsRouteLink {
   cityId       String
   routeId      String
@@ -282,7 +255,6 @@ model TrafficStatsRouteLink {
   @@map("traffic_stats_route_link")
 }
 
-/// One predictor run. slotStarts are UTC starts of the forecast quarter hours.
 model TrafficForecastRun {
   id          String   @id @default(cuid())
   cityId      String
@@ -296,7 +268,7 @@ model TrafficForecastRun {
   @@map("traffic_forecast_run")
 }
 
-/// Forecast arrays for one live segment, aligned by index with a run's slotStarts.
+/// The arrays line up with the run's slotStarts by index.
 model TrafficSegmentForecast {
   runId             String
   cityId            String
@@ -311,20 +283,17 @@ model TrafficSegmentForecast {
   @@map("traffic_segment_forecast")
 }
 
-/// One TomTom Traffic Stats export: a typical weekday averaged over `dayCount`
-/// days. Per-slot values everywhere below are scalar lists aligned with
-/// `slotStartMinutes` — index i of every list is the same time slot. The
-/// importer replaces the single row wholesale, cascading to its routes.
+/// One Traffic Stats export. All per-slot lists here and in its routes and
+/// segments line up with slotStartMinutes by index.
 model TrafficStatsDataset {
   id               String   @id @default(cuid())
   jobName          String
   dateFrom         DateTime @db.Date
   dateTo           DateTime @db.Date
   dayCount         Int
-  /// Local (Europe/Copenhagen) minutes after midnight, sorted and contiguous.
+  /// Minutes after local midnight (Europe/Copenhagen)
   slotStartMinutes Int[]
   slotEndMinutes   Int[]
-  /// TomTom's `creationTime`, not the import time.
   exportedAt       DateTime
   importedAt       DateTime @default(now())
 
@@ -333,8 +302,7 @@ model TrafficStatsDataset {
   @@map("traffic_stats_dataset")
 }
 
-/// `id` is the export's route index (the `_N` file suffix), a different id
-/// space from the live TrafficRoute. Travel times are in seconds, per slot.
+/// id is the _N suffix of the export file, unrelated to TrafficRoute ids. Times are in seconds.
 model TrafficStatsRoute {
   id                Int     @id
   name              String
@@ -352,8 +320,7 @@ model TrafficStatsRoute {
   @@map("traffic_stats_route")
 }
 
-/// `id` is TomTom's `newSegmentId`. `travelTimeRatios` is TomTom's own ratio
-/// against the first slot (06:00–06:30), not against free flow.
+/// travelTimeRatios are relative to the first slot (06:00-06:30)
 model TrafficStatsSegment {
   id                    String  @id
   ordinal               Int

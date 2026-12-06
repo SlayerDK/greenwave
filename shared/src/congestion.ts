@@ -1,4 +1,4 @@
-/** From free flow to closed. The Prisma enum `TrafficCongestion` mirrors it. */
+// keep in sync with the TrafficCongestion enum in schema.prisma
 export const CONGESTION_LEVELS = [
   "free",
   "light",
@@ -7,14 +7,8 @@ export const CONGESTION_LEVELS = [
   "closed",
 ] as const;
 
-/**
- * `relativeSpeed` is current speed as a percentage of free flow. A segment
- * closed to traffic reports `currentSpeed: 0`, which TomTom documents explicitly.
- *
- * Structural rather than TomTom's segment type so the historical page can
- * colour by the same thresholds against its own baseline — one home for the
- * cut-offs.
- */
+// relativeSpeed is current speed in % of free flow. TomTom sends currentSpeed 0
+// for a closed road.
 export const classifyCongestion = ({
   currentSpeed,
   relativeSpeed,
@@ -32,11 +26,7 @@ export const classifyCongestion = ({
 
 export type CongestionLevel = ReturnType<typeof classifyCongestion>;
 
-/** Share of a route's length at moderate or worse that makes the route congested. */
 export const CONGESTED_LENGTH_SHARE = 0.2;
-/** travelTime ≥ this × typicalTravelTime makes a route slower than usual. */
 export const SLOWER_THAN_USUAL_RATIO = 1.3;
-/** Readings in a row before either route flag switches, on or off. */
 export const FLAG_SWITCH_READINGS = 3;
-/** Retained state expires after this; the map greys a route this old. */
 export const STATE_TTL_SECONDS = 300;

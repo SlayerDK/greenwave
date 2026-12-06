@@ -21,7 +21,6 @@ const TOPIC = "greenwave/v1/aarhus/routes/56634/observations";
 type LogLine = { level: number; msg: string; topic?: string };
 const WARN = 40;
 
-/** Resolves only when `release` is called; stands in for a slow commit or PUBACK. */
 const deferred = <T>(value: T) => {
   let release: (() => void) | undefined;
   const promise = new Promise<T>((resolve) => {
@@ -31,7 +30,6 @@ const deferred = <T>(value: T) => {
   return { promise, release: () => release?.() };
 };
 
-/** A real pino logger writing its JSON lines into an array. */
 const setup = ({
   transaction = async (): Promise<ProcessResult> => ({
     status: "current",
@@ -88,7 +86,6 @@ const setup = ({
 
 describe("createMessageHandler", () => {
   it("acknowledges a reading without waiting for its state's PUBACK", async () => {
-    // The PUBACK would queue behind this message: awaiting it never ends.
     const { deliver, publishState, counted } = setup({
       publish: () => new Promise(() => undefined),
     });
@@ -204,8 +201,6 @@ describe("createMessageHandler", () => {
     commit.release();
     await stopping;
 
-    // The first gets its PUBACK; an error skips the second's, so the broker
-    // redelivers it, while MQTT.js moves on to the packets behind it.
     expect(first).toHaveBeenCalledExactlyOnceWith();
     expect(second).toHaveBeenCalledExactlyOnceWith(expect.any(Error));
     expect(processObservation).toHaveBeenCalledOnce();

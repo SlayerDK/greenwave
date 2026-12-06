@@ -5,12 +5,8 @@ const tomtomPointSchema = z.object({
   longitude: z.number(),
 });
 
-/**
- * `segmentId` is deliberately absent. Every id TomTom returns exceeds
- * Number.MAX_SAFE_INTEGER, so `JSON.parse` silently rounds it — 165 of the 166
- * ids on route 56634 come back corrupted. `segmentIdStr` is the same value as a
- * string, and keeping the lossy field out of the schema keeps it out of the domain.
- */
+// TomTom's segmentId is too big for a JS number and JSON.parse rounds it,
+// so we only use segmentIdStr.
 const tomtomSegmentSchema = z.object({
   segmentIdStr: z.string(),
   currentSpeed: z.number(),
@@ -47,7 +43,7 @@ export const tomtomRouteDetailsSchema = z.object({
   detailedSegments: z.array(tomtomSegmentSchema),
 });
 
-/** TomTom uses two unrelated error envelopes: `detailedError` on 401, `errorMessage` on 404. */
+// 401 and 404 come back with different error bodies.
 export const tomtomErrorBodySchema = z.union([
   z.object({
     detailedError: z.object({ code: z.string(), message: z.string() }),
@@ -66,7 +62,6 @@ export type TrafficErrorCode =
   | "network"
   | "invalid_response";
 
-/** An expected TomTom failure; the poll logs it and publishes nothing for that route. */
 export class TrafficError extends Error {
   readonly code: TrafficErrorCode;
   readonly status: number;
@@ -79,7 +74,6 @@ export class TrafficError extends Error {
   }
 }
 
-/** `"<path>: <message>"` for the first issue, e.g. `detailedSegments.3.currentSpeed: …`. */
 export const describeFirstIssue = (error: z.ZodError) => {
   const [issue] = error.issues;
 

@@ -55,7 +55,7 @@ describe("evaluateDay", () => {
   evaluateDay(board, quarterHours, [segment()]);
 
   it("scores persistence against the later bucket", () => {
-    // From 10:00: |30−40| at +15. From 10:15: |40−50| at +15.
+    // From 10:00: |30-40| at +15. From 10:15: |40-50| at +15.
     const score = scoreOf(board, "persistence||15m");
 
     expect(score.absoluteError / score.length).toBe(10);
@@ -69,7 +69,7 @@ describe("evaluateDay", () => {
     expect(score.samples).toBe(1);
   });
 
-  it("scores every τ of our method", () => {
+  it("scores every tau of our method", () => {
     for (const tau of [15, 30, 60, 120]) {
       expect(board.has(`ours|${tau}|15m`)).toBe(true);
     }
@@ -147,7 +147,7 @@ describe("rounding", () => {
     ]);
 
     const profile = scoreOf(board, "profile||30m");
-    expect(profile.absoluteError / profile.length).toBe(9); // |41 − 50|
+    expect(profile.absoluteError / profile.length).toBe(9); // |41 - 50|
   });
 });
 

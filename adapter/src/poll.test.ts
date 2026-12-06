@@ -14,7 +14,6 @@ import { TrafficError } from "./tomtom-schema";
 const CITY_ID = "aarhus";
 const base = observationSchema.parse(fixture);
 
-/** The shared fixture, moved to another route. */
 const observationFor = (routeId: string): Observation => ({
   ...base,
   routeId,
@@ -28,7 +27,6 @@ type LogLine = { level: number; msg: string; routeId?: string } & Record<
 const WARN = 40;
 const ERROR = 50;
 
-/** A real pino logger writing its JSON lines into an array. */
 const setup = ({
   readObservation = async (routeId) => observationFor(routeId),
   publish = async () => undefined,
@@ -57,7 +55,6 @@ const setup = ({
   return { poll, read, publish: pub, lines };
 };
 
-/** Fails only the first route, with whatever `fail` throws. */
 const failingFirst =
   (fail: () => never): ReadObservation =>
   async (routeId) =>
@@ -172,7 +169,6 @@ describe("schedulePolls", () => {
     vi.useRealTimers();
   });
 
-  /** Minutes and seconds of the fake clock, e.g. "42:00". */
   const clock = () => new Date().toISOString().slice(14, 19);
 
   it("skips boundaries while a poll runs and never starts one off the boundary", async () => {

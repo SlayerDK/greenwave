@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 
 const TICK_MS = 30_000;
 
-/**
- * Starts from the server's render time so the first client render matches the
- * HTML, then ticks, which is what turns a route grey without a new message.
- */
+// starts from the server's time so the first render matches the HTML
 export const useNow = (initialNow: number) => {
   const [now, setNow] = useState(initialNow);
 

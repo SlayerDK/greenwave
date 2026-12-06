@@ -15,11 +15,6 @@ import {
 
 export type TrafficSegmentProperties = {
   segmentIdStr: string;
-  /**
-   * Which route the segment belongs to. Every route's segments share one
-   * collection, so this is how the popup names the road that was clicked — a
-   * number rather than the label, which would repeat a string 1079 times.
-   */
   routeId: number;
   congestion: CongestionLevel;
   currentSpeed: number;
@@ -28,16 +23,11 @@ export type TrafficSegmentProperties = {
   relativeSpeed: number;
   segmentLength: number;
   confidence: number;
-  /** Drawn grey: the reading is too old, or the segment has no forecast. */
+  // reading too old, or no forecast for this segment
   stale?: boolean;
 };
 
-/**
- * geojson's `BBox` also admits a six-element form carrying altitudes, on which
- * index 2 is a height rather than the eastern edge. Road geometry is flat, so
- * narrowing here is what stops a consumer from reading the wrong element — the
- * 3D case then fails to compile instead of silently framing the map nowhere.
- */
+// geojson's BBox can also have 6 numbers (with altitude), so only allow the 2D one
 export type TrafficBbox = [
   west: number,
   south: number,
@@ -53,7 +43,6 @@ export type LineFeatureCollection<Properties> = Omit<
 export type TrafficFeatureCollection =
   LineFeatureCollection<TrafficSegmentProperties>;
 
-/** RFC 7946 §5 order: [west, south, east, north]. */
 export const computeBbox = (
   lines: readonly Position[][],
 ): TrafficBbox | undefined => {
@@ -71,11 +60,6 @@ export const computeBbox = (
   ];
 };
 
-/**
- * Unions the routes' own boxes rather than re-walking every coordinate: each
- * collection arrives already framed by `computeBbox`, so merging thirteen
- * 4-tuples beats a second pass over ~2900 positions.
- */
 const unionBbox = (boxes: TrafficBbox[]): TrafficBbox | undefined => {
   const [first, ...rest] = boxes;
   if (!first) return undefined;
@@ -91,10 +75,6 @@ const unionBbox = (boxes: TrafficBbox[]): TrafficBbox | undefined => {
   );
 };
 
-/**
- * Flattens every route into the one collection a map source takes. Routes stay
- * separate until here because each MQTT state message replaces one of them.
- */
 export const mergeFeatureCollections = (
   collections: readonly TrafficFeatureCollection[],
 ): TrafficFeatureCollection => ({
@@ -186,10 +166,6 @@ export const serializeNetworkFromDb = (
   }),
 });
 
-/**
- * A state message carries its own geometry, so it builds a whole route: one
- * that was missing from the first paint can join the map without a reload.
- */
 export const serializeRouteState = (state: RouteState): SerializedLiveRoute => {
   const routeId = Number(state.routeId);
 
@@ -234,10 +210,6 @@ export const serializeRouteState = (state: RouteState): SerializedLiveRoute => {
   };
 };
 
-/**
- * Replaces a route only with a newer reading and appends one it has not seen.
- * Returns the same object for a no-op, so React and mapbox do no work.
- */
 export const applyRouteState = (
   network: LiveNetworkTraffic,
   next: SerializedLiveRoute,
@@ -266,10 +238,7 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-/**
- * Broker input is untrusted, so anything malformed is null. That includes the
- * empty payload of a cleared retained topic.
- */
+// null for anything invalid, e.g. the empty payload of a cleared retained topic
 export const parseLiveMessage = (topic: string, text: string) => {
   const value = parseJson(text);
 
@@ -290,7 +259,6 @@ export const parseLiveMessage = (topic: string, text: string) => {
     : null;
 };
 
-/** Returns the same array when nothing changed, so React skips the render. */
 export const updateOfflineCities = (
   cities: string[],
   cityId: string,
@@ -303,14 +271,11 @@ export const updateOfflineCities = (
     : cities.filter((city) => city !== cityId);
 };
 
-/** Exactly `STATE_TTL_SECONDS` old still counts as fresh. */
 export const isRouteStale = (observedAt: string, now: number) =>
   now - new Date(observedAt).getTime() > STATE_TTL_SECONDS * 1000;
 
-/**
- * A string so the clock's tick changes it only when a route actually crosses
- * the threshold. Otherwise every tick would re-upload ~1,100 segments to mapbox.
- */
+// a string so it only changes when a route goes stale, otherwise every clock
+// tick would re-upload all segments to mapbox
 export const staleRouteKey = (
   routes: readonly SerializedLiveRoute[],
   now: number,

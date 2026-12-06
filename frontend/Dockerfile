@@ -1,6 +1,5 @@
 # Built from the repo root: docker compose build frontend.
 FROM node:24.22-alpine AS base
-# Identical to every other Dockerfile up to `RUN pnpm fetch`, so the images share its layer.
 RUN apk add --no-cache openssl && corepack enable
 ENV PNPM_HOME="/pnpm" PATH="/pnpm:$PATH"
 WORKDIR /app
@@ -15,7 +14,7 @@ COPY database database
 COPY frontend frontend
 RUN pnpm install --offline --frozen-lockfile --ignore-scripts --filter "@greenwave/frontend..."
 RUN pnpm --filter @greenwave/database generate
-# No .env in the image: real values arrive at runtime.
+# no .env in the image, the env vars are set at runtime
 ENV STANDALONE_BUILD=1 SKIP_ENV_VALIDATION=1
 RUN pnpm --filter @greenwave/frontend build
 

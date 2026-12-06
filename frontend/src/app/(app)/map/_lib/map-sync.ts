@@ -24,13 +24,9 @@ const copyCamera = (source: SyncedMap, target: SyncedMap) => {
   });
 };
 
-/**
- * Keeps the live and predicted maps on one camera. Imperative rather than a
- * shared React view state, so dragging does not re-render the panel per frame.
- */
 export const createMapSync = () => {
   const maps = new Set<SyncedMap>();
-  // `jumpTo` fires `move` synchronously; without this the maps would echo.
+  // jumpTo fires "move" right away, so this stops the maps echoing each other
   let isCopying = false;
 
   return {

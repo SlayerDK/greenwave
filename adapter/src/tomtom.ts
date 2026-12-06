@@ -12,12 +12,8 @@ import {
 const ROUTES_URL = "https://api.tomtom.com/routemonitoring/3/routes";
 const REQUEST_TIMEOUT_MS = 8_000;
 
-/**
- * TomTom's own `date` header: when TomTom answered. The payload carries no
- * measurement time (`createdAt` is when the route was set up), so this is the
- * closest the adapter gets. The local clock is only the fallback for a missing
- * or unreadable header.
- */
+// The payload has no measurement time (createdAt is when the route was set
+// up), so we use the date header of the response.
 const toObservedAt = (header: string | null) => {
   const upstream = header ? new Date(header) : null;
 
@@ -48,15 +44,11 @@ type RouteDetailsResult = {
   observedAt: string;
 };
 
-/**
- * The URL carries the key as a query parameter, so it is never logged or put
- * into an error message. A 200 whose body is not JSON rejects with the parser's
- * own error rather than a `TrafficError`; the poll treats both as a failed route.
- */
 export const fetchRouteDetails = async (
   routeId: string,
   apiKey: string,
 ): Promise<RouteDetailsResult> => {
+  // The url contains the API key, so don't log it.
   const url = new URL(`${ROUTES_URL}/${routeId}/details`);
   url.searchParams.set("key", apiKey);
 
@@ -98,7 +90,6 @@ export const fetchRouteDetails = async (
   };
 };
 
-/** The live reader: one TomTom call per read, stamped with TomTom's time. */
 export const createTomTomReader =
   ({ apiKey, cityId }: { apiKey: string; cityId: string }) =>
   async (routeId: string): Promise<Observation> => {

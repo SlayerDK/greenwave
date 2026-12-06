@@ -17,7 +17,6 @@ import { type SerializedTrafficStats } from "@/lib/traffic-stats/serialization";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-/** `ssr: false` for the same reasons as the live map: mapbox needs `window`. */
 const TrafficStatsMap = dynamic(
   () =>
     import("@/app/(app)/history/_components/traffic-stats-map").then(
@@ -31,7 +30,7 @@ const TrafficStatsMap = dynamic(
 
 const PLAY_STEP_MS = 1000;
 
-/** Every speed is positive, so "Closed" can never be painted here. */
+// All speeds in this data are positive, so "closed" never shows up here.
 const LEGEND_LEVELS = CONGESTION_STYLE.filter(
   ({ level }) => level !== "closed",
 );
@@ -48,7 +47,6 @@ export const TrafficStatsPanel = ({
   const slots = toSlots(stats);
   const ratios = stats.networkTravelTimeRatios;
 
-  // Opens on the network's worst slot: 06:00 is all green by definition.
   const [slotIndex, setSlotIndex] = useState(() => peakSlotIndex(ratios));
   const [isPlaying, setIsPlaying] = useState(false);
   const [routeId, setRouteId] = useState(() => defaultRouteId(stats.routes));
@@ -64,8 +62,6 @@ export const TrafficStatsPanel = ({
     return () => clearInterval(timer);
   }, [isPlaying, slots.length]);
 
-  // React Compiler keeps both stable until their inputs change: the geometry
-  // is built once, and only the congestion properties follow the slot.
   const lines = toSegmentLines(stats);
   const featureCollection = toSlotCollection(lines, stats.bbox, slotIndex);
 

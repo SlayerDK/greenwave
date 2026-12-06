@@ -2,10 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-/**
- * `ssr: false` has to be declared from a client component — Next rejects it in
- * a server one. `mapbox-gl` reaches for `window` as it loads.
- */
+// mapbox-gl needs `window`. Next only allows ssr: false in a client component.
 export const TrafficMap = dynamic(
   () =>
     import("@/app/(app)/map/_components/traffic-map").then((m) => m.TrafficMap),

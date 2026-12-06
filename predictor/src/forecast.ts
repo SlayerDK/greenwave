@@ -3,12 +3,7 @@ import { STATE_TTL_SECONDS } from "@greenwave/shared";
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
 
-/**
- * F(target) = P(target) + (current − P(now)) · e^(−h/τ)
- *
- * `current` is null when the live reading is missing or stale: there is no
- * deviation to carry forward, so the forecast is the profile alone.
- */
+// forecast = P(target) + (current - P(now)) * exp(-h / tau)
 export const forecastValue = ({
   profileAtTarget,
   profileNow,

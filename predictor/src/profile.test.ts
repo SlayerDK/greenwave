@@ -59,7 +59,7 @@ describe("resolveProfile", () => {
     const result = resolveProfile(profile, "weekday", 40, shape);
 
     expect(result.source).toBe("trafficStats");
-    expect(result.kmh).toBeCloseTo(40); // mean travel time 200 ÷ 200
+    expect(result.kmh).toBeCloseTo(40); // mean travel time 200 / 200
   });
 
   it("falls back to the mean at 19:00, outside Traffic Stats", () => {

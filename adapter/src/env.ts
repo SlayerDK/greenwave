@@ -1,13 +1,8 @@
 import { z } from "zod";
 
-/** Becomes a topic level and part of the MQTT username. */
 export const CITY_ID = "aarhus";
 
-/**
- * Every TomTom route the Aarhus adapter reads: the two Ringvejen directions
- * followed by the corridor routes. `adapter/fixtures/` holds one recording per
- * id, so the two lists must change together.
- */
+// adapter/fixtures/ has one recording per id, so update both together.
 export const AARHUS_ROUTE_IDS = [
   "56634",
   "56628",
@@ -24,7 +19,6 @@ export const AARHUS_ROUTE_IDS = [
   "313729",
 ];
 
-/** Digits only: an id goes into TomTom's URL and becomes a topic level. */
 const routeIdsSchema = z
   .string()
   .transform((value) => value.split(",").map((id) => id.trim()))
@@ -40,7 +34,6 @@ const base = {
     .default("info"),
 };
 
-/** Fixture mode needs no key; it is chosen at start-up and never switched to. */
 export const adapterEnvSchema = z.discriminatedUnion("ADAPTER_SOURCE", [
   z.object({
     ...base,

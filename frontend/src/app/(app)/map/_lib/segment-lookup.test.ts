@@ -54,10 +54,6 @@ const { featureCollection } = serializeRouteState({
 
 const { features } = featureCollection;
 
-/**
- * What mapbox-gl actually hands back from `queryRenderedFeatures`: properties
- * are passed through untouched as `feature.tags`.
- */
 const asMapboxReturnsIt = (feature: (typeof features)[number]) => ({
   properties: { ...feature.properties } as unknown,
 });

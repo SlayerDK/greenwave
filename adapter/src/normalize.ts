@@ -12,24 +12,16 @@ import {
 
 type Position = [longitude: number, latitude: number];
 
-/**
- * TomTom returns `{ latitude, longitude }`; RFC 7946 §3.1.1 mandates
- * `[longitude, latitude]`. Every coordinate goes through here so the flip
- * cannot be applied to some geometries and not others.
- */
+// GeoJSON wants [longitude, latitude], TomTom gives { latitude, longitude }.
 const toPosition = ({ latitude, longitude }: TomTomPoint): Position => [
   longitude,
   latitude,
 ];
 
-/** Every coordinate list goes through here. */
 const toPositions = (points: TomTomPoint[]): Position[] =>
   points.map(toPosition);
 
-/**
- * TomTom prefixes the Aarhus corridor routes with an internal marker —
- * "CW_AU_Randersvej sydgående" — while the two Ringvejen routes carry none.
- */
+// TomTom puts "CW_AU_" in front of the corridor route names.
 const ROUTE_NAME_PREFIX = "CW_AU_";
 
 const toRouteLabel = (routeName: string): string =>
@@ -39,12 +31,6 @@ const toRouteLabel = (routeName: string): string =>
 
 type ReadingContext = Pick<Observation, "cityId" | "observedAt" | "source">;
 
-/**
- * The one place TomTom's format becomes the shared contract. The schema check
- * at the end turns a value the contract rejects (a fractional speed, say) into
- * the same `invalid_response` a TomTom shape change gives, so it never reaches
- * the broker.
- */
 export const toObservation = (
   details: TomTomRouteDetails,
   { cityId, observedAt, source }: ReadingContext,
@@ -65,7 +51,6 @@ export const toObservation = (
       delaySec: details.delayTime,
       passable: details.passable,
     },
-    // `segmentIdStr`, never `segmentId` — see the note in tomtom-schema.ts.
     segments: details.detailedSegments.map((segment) => ({
       id: segment.segmentIdStr,
       lengthM: segment.segmentLength,

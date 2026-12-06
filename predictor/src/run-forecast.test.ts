@@ -54,7 +54,7 @@ describe("forecastSegment", () => {
   it("carries today's deviation near now and fades it later", () => {
     const { speedsKmh } = run({ kmh: 30, rel: 54 });
 
-    // 50 + (30 − 50) · e^(−13/60) ≈ 34; by 16:00 it is back at the profile.
+    // 50 + (30 - 50) * exp(-13/60) rounds to 34. At 16:00 it's just the profile
     expect(speedsKmh).toEqual([34, 30]);
   });
 

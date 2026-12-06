@@ -23,13 +23,8 @@ import {
 
 const FILL_PARENT = { width: "100%", height: "100%" };
 
-/** Only reached if there is nothing to frame. */
 const FALLBACK_VIEW = { longitude: 10.2039, latitude: 56.1629, zoom: 11 };
 
-/**
- * The collection arrives already framed, in RFC 7946 order
- * [west, south, east, north] — so the view fits whatever is drawn.
- */
 const toBounds = (bbox: TrafficBbox): LngLatBoundsLike => {
   const [west, south, east, north] = bbox;
 
@@ -44,25 +39,17 @@ const toInitialViewState = (bbox: TrafficBbox | undefined) =>
     ? { bounds: toBounds(bbox), fitBoundsOptions: { padding: 48 } }
     : FALLBACK_VIEW;
 
-/** Half-width, in pixels, of the box a click is tested against. */
 const CLICK_TOLERANCE = 6;
 
-/** A clicked feature's raw properties — each map parses its own shape. */
 export type MapHit = {
   properties: unknown;
   longitude: number;
   latitude: number;
 };
 
-/**
- * Queried as a box rather than the bare click point: the rendered line is only
- * 2-6px wide, and an exact-pixel hit test makes segments nearly impossible to
- * select.
- *
- * Callers match on properties, never on the feature `id` — mapbox-gl runs
- * `parseInt` over ids when it builds the tile feature, so string ids and
- * numbers past Number.MAX_SAFE_INTEGER do not survive. Properties do.
- */
+// Query a small box around the click, since the lines are only a few px wide.
+// Callers should match on properties. mapbox-gl runs parseInt on feature ids,
+// so string ids and ids above Number.MAX_SAFE_INTEGER get mangled.
 const toHit = (event: MapMouseEvent): MapHit | null => {
   const { x, y } = event.point;
   const [feature] = event.target.queryRenderedFeatures(
@@ -81,10 +68,6 @@ const toHit = (event: MapMouseEvent): MapHit | null => {
   };
 };
 
-/**
- * The basemap, controls and congestion-coloured line layer both traffic pages
- * share. Features need a `congestion` property; the popup is the caller's.
- */
 export const TrafficLineMap = ({
   featureCollection,
   mapboxToken,
@@ -93,7 +76,6 @@ export const TrafficLineMap = ({
 }: {
   featureCollection: LineFeatureCollection<GeoJsonProperties>;
   mapboxToken: string;
-  /** `null` when the click landed on no segment. */
   onHit: (hit: MapHit | null) => void;
   children?: ReactNode;
 }) => (

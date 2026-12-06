@@ -7,16 +7,11 @@ import { connectAdapter, type AdapterConnection } from "./mqtt";
 import { createPoll, schedulePolls, type ReadObservation } from "./poll";
 import { createTomTomReader } from "./tomtom";
 
-/** Filled in as start-up gets that far; the signal handlers read it. */
 const running: { connection?: AdapterConnection; job?: Cron } = {};
 let stopping = false;
 
-/**
- * The first signal publishes `offline` and disconnects; a poll still running
- * is abandoned. If the broker is down that waits for it, so a second signal
- * exits at once.
- */
 const shutdown = async () => {
+  // close() hangs while the broker is down, so a second signal exits right away.
   if (stopping) process.exit(1);
   stopping = true;
   if (!running.connection) process.exit(0);
@@ -26,7 +21,6 @@ const shutdown = async () => {
   process.exit(0);
 };
 
-// `void`: Node ignores a handler's promise.
 process.on("SIGTERM", () => void shutdown());
 process.on("SIGINT", () => void shutdown());
 
@@ -39,7 +33,6 @@ const env = parsed.data;
 
 const logger = pino({ level: env.LOG_LEVEL });
 
-/** Exits 1, so the Last Will fires and Compose restarts the container. */
 const exitOn =
   (msg: string, withStack = false) =>
   (error: unknown): never => {
@@ -52,7 +45,6 @@ const exitOn =
     process.exit(1);
   };
 
-// The one place that knows which source is running; nothing after it branches.
 const readObservation: ReadObservation =
   env.ADAPTER_SOURCE === "tomtom"
     ? createTomTomReader({ apiKey: env.TOMTOM_API_KEY, cityId: CITY_ID })

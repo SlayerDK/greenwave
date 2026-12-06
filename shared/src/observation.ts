@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** No "/", "+" or "#": an id becomes a topic level. */
+// ids end up as MQTT topic levels, so no / + or #
 const topicLevel = z.string().regex(/^[a-z0-9_-]+$/i);
 
 export const toEventId = (
@@ -9,9 +9,8 @@ export const toEventId = (
   observedAt: string,
 ) => `${cityId}:${routeId}:${observedAt}`;
 
-/** Every speed, length and time is an integer in TomTom's payload. */
 export const observationSegmentSchema = z.object({
-  /** TomTom's `segmentIdStr`: the number exceeds `Number.MAX_SAFE_INTEGER`. */
+  /** TomTom's segmentIdStr */
   id: z.string(),
   lengthM: z.int().nonnegative(),
   currentSpeedKmh: z.int().nonnegative(),
@@ -19,12 +18,11 @@ export const observationSegmentSchema = z.object({
   typicalSpeedKmh: z.int().nonnegative(),
   relativeSpeedPct: z.int().nonnegative(),
   confidencePct: z.int().min(0).max(100),
-  /** GeoJSON `[longitude, latitude]` pairs. */
+  /** GeoJSON order, [longitude, latitude] */
   coordinates: z.array(z.tuple([z.number(), z.number()])).min(2),
 });
 
 export const observationRouteSchema = z.object({
-  /** Without TomTom's `CW_AU_` prefix. */
   name: z.string(),
   lengthM: z.int().nonnegative(),
   travelTimeSec: z.int().nonnegative(),
@@ -40,7 +38,6 @@ export const observationSchema = z
     source: z.enum(["live", "fixture"]),
     cityId: topicLevel,
     routeId: topicLevel,
-    /** UTC with a "Z"; milliseconds allowed. */
     observedAt: z.iso.datetime(),
     route: observationRouteSchema,
     segments: z.array(observationSegmentSchema).min(1),

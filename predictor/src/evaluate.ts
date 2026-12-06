@@ -20,7 +20,7 @@ export type BacktestSegment = {
   lengthM: number;
   profile: SegmentProfile;
   shape: RouteShape | undefined;
-  /** By the bucket's UTC start in milliseconds. */
+  /** Keyed by bucket start, UTC milliseconds */
   buckets: Map<number, Bucket>;
 };
 
@@ -38,7 +38,6 @@ type Score = {
 export type Scoreboard = Map<string, Score>;
 type Prediction = { kmh: number; rel: number };
 
-/** Fixed horizons, plus everything further ahead as "rest-of-day". */
 const horizonLabel = (minutes: number) => {
   if (FIXED_HORIZONS.has(minutes)) return `${minutes}m`;
   return minutes > LONGEST_FIXED_HORIZON ? "rest-of-day" : null;
@@ -50,7 +49,6 @@ const levelOf = ({ kmh, rel }: Prediction) =>
     relativeSpeed: Math.round(rel),
   });
 
-/** Weighted by length: neighbouring segments repeat their section's speed. */
 export const recordSample = (
   board: Scoreboard,
   sample: {
@@ -79,8 +77,7 @@ export const recordSample = (
     board.set(id, score);
   }
 
-  // Whole km/h for every method, as the forecast stores: actual speeds are
-  // mostly whole numbers, so scoring one method unrounded would skew the MAE.
+  // Round every method like the stored forecast, actual speeds are whole km/h
   score.absoluteError +=
     Math.abs(Math.round(sample.predicted.kmh) - sample.actual.kmh) *
     sample.lengthM;
@@ -92,10 +89,8 @@ export const recordSample = (
   score.samples += 1;
 };
 
-/**
- * TomTom's typical speed has no relative value of its own, so it is expressed
- * against the free-flow speed implied by the actual reading.
- */
+// TomTom's typical speed has no relative value, so use the free flow speed
+// implied by the actual reading
 const typicalPrediction = (actual: Bucket): Prediction => {
   const freeFlow = actual.rel > 0 ? (actual.kmh * 100) / actual.rel : 0;
   return {
@@ -131,8 +126,6 @@ const scoreTarget = (
       lengthM,
     });
 
-  // With no current reading the formula is the profile alone, clamped and
-  // rounded exactly as our method is, so the two differ only by the deviation.
   const predictFrom = (
     current: Prediction | null,
     tauMinutes: number,
@@ -164,10 +157,6 @@ const scoreTarget = (
   }
 };
 
-/**
- * Every quarter hour from 06:00 to 22:00 acts as "now", using that bucket's
- * mean as the current reading, and forecasts forward within the same day.
- */
 export const evaluateDay = (
   board: Scoreboard,
   quarterHours: readonly Date[],

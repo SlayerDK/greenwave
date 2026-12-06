@@ -3,7 +3,6 @@ export const QUARTER_HOUR_MS = 15 * 60 * 1000;
 
 export type DayType = "weekday" | "weekend";
 
-// Built once: these run for every segment and slot.
 const timeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE,
   hour: "2-digit",
@@ -21,7 +20,6 @@ const weekdayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
 });
 
-/** The Copenhagen wall-clock quarter hour, 0–95. */
 export const localSlotOf = (instant: Date): number => {
   const parts = timeFormat.formatToParts(instant);
   const hour = Number(parts.find((part) => part.type === "hour")?.value);
@@ -29,7 +27,7 @@ export const localSlotOf = (instant: Date): number => {
   return hour * 4 + Math.floor(minute / 15);
 };
 
-/** By the Copenhagen date. Holidays are ignored. */
+// Holidays count as weekdays.
 export const dayTypeOf = (instant: Date): DayType =>
   ["Sat", "Sun"].includes(weekdayFormat.format(instant))
     ? "weekend"
@@ -40,10 +38,7 @@ export const localDateOf = (instant: Date) => dateFormat.format(instant);
 const floorToQuarterHour = (instant: Date) =>
   new Date(Math.floor(instant.getTime() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
 
-/**
- * The UTC start of every quarter hour after `now`'s until local midnight.
- * Stepped in UTC, so a day with a clock change has 25 or 23 hours.
- */
+// Steps in UTC, so a DST day gets 23 or 25 hours of slots.
 export const slotsUntilMidnight = (now: Date): Date[] => {
   const localDate = localDateOf(now);
   const slots: Date[] = [];
@@ -57,7 +52,6 @@ export const slotsUntilMidnight = (now: Date): Date[] => {
   return slots;
 };
 
-/** The instant local midnight began on `instant`'s Copenhagen date. */
 export const startOfLocalDay = (instant: Date): Date => {
   const localDate = localDateOf(instant);
   let cursor = floorToQuarterHour(instant).getTime();
@@ -69,7 +63,6 @@ export const startOfLocalDay = (instant: Date): Date => {
   return new Date(cursor);
 };
 
-/** The `count` complete local days before `now`'s, oldest first. */
 export const previousLocalDays = (now: Date, count: number): Date[] => {
   const days: Date[] = [];
   let dayStart = startOfLocalDay(now);

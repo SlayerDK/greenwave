@@ -20,8 +20,8 @@ describe("forecastValue", () => {
     expect(forecastValue({ ...base, horizonMinutes: 600 })).toBe(40);
   });
 
-  it("fades today's deviation by e^(−h/τ)", () => {
-    // 40 + (20 − 40) · e^−1 = 32.64
+  it("fades today's deviation by exp(-h / tau)", () => {
+    // 40 + (20 - 40) * exp(-1) = 32.64
     expect(forecastValue({ ...base, horizonMinutes: 60 })).toBe(33);
   });
 

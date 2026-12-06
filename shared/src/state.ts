@@ -6,10 +6,7 @@ import {
   observationSegmentSchema,
 } from "./observation";
 
-/**
- * The observation plus what the backend derives. `safeExtend`, because the
- * base schema carries the eventId refinement, which `extend` refuses.
- */
+// safeExtend because extend() throws on a schema with a refine
 export const stateSchema = observationSchema.safeExtend({
   route: observationRouteSchema.extend({
     congestedSince: z.iso.datetime().nullable(),

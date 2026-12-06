@@ -9,11 +9,6 @@ import {
 
 const FIXTURES_DIR = new URL("../fixtures/", import.meta.url);
 
-/**
- * Each segment's current speed scaled by one factor in [0.9, 1.1], with its
- * relative speed scaled alike so the two stay consistent. Everything else,
- * including the route's travel times, stays as recorded.
- */
 export const jitterSpeeds = (
   details: TomTomRouteDetails,
   random: () => number,
@@ -30,7 +25,6 @@ export const jitterSpeeds = (
   }),
 });
 
-/** A missing or malformed file rejects here, at start-up, naming the file. */
 const loadFixture = async (routeId: string) => {
   const file = fileURLToPath(new URL(`route-${routeId}.json`, FIXTURES_DIR));
   try {
@@ -43,11 +37,6 @@ const loadFixture = async (routeId: string) => {
   }
 };
 
-/**
- * The development reader: recorded TomTom answers with jittered speeds,
- * labelled `fixture`. A recording has no TomTom time, so each read is stamped
- * with `now()`; a fixed time would give every replay the same `eventId`.
- */
 export const loadFixtureReader = async (
   routeIds: readonly string[],
   {
@@ -68,6 +57,7 @@ export const loadFixtureReader = async (
 
     return toObservation(jitterSpeeds(fixture, random), {
       cityId,
+      // Use the current time, or every replay would get the same eventId.
       observedAt: now().toISOString(),
       source: "fixture",
     });

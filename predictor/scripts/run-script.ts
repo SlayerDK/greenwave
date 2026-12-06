@@ -1,7 +1,6 @@
 import { createPrismaClient, type DatabaseClient } from "@greenwave/database";
 import { env } from "../src/env";
 
-/** Gives a one-off script a client, a clean exit and a failing exit code. */
 export const runScript = async (
   task: (prisma: DatabaseClient) => Promise<void>,
 ) => {

@@ -15,8 +15,8 @@ const environment = {
   COMPOSE_PROFILES: "",
   MQTT_ADAPTER_PASSWORD: randomBytes(16).toString("hex"),
   MQTT_BACKEND_PASSWORD: randomBytes(16).toString("hex"),
-  // Compose interpolates every service, including those this check never
-  // starts; their required variables only need a value, never a real secret.
+  // Compose wants the required variables of every service, also the ones we
+  // don't start. Any value works.
   ADAPTER_SOURCE: "fixture",
   BETTER_AUTH_SECRET: "unused-by-broker-verify",
   MAPBOX_PUBLIC_TOKEN: "unused-by-broker-verify",
@@ -131,7 +131,7 @@ function expectNoMessage(role, topic, args = []) {
 }
 
 function denied(role, topic, args = []) {
-  // This publisher exits 0 for a rejected publish. Check the broker's PUBACK.
+  // mosquitto_pub exits 0 even when the publish is rejected, so check the PUBACK.
   assert.match(
     pub(role, topic, "denied", ["-d", ...args]),
     /received PUBACK .*RC:135/,
@@ -169,8 +169,7 @@ try {
     }
   });
 
-  // The small Compose override changes only the fixed name and host ports.
-  // Freeze Compose's result so concurrent edits cannot change what we clean up.
+  // Save the resolved config so we clean up exactly what we started.
   const resolved = compose(["config", "--format", "json"]);
   const testConfig = JSON.parse(resolved);
   for (const volume of Object.values(testConfig.volumes)) {

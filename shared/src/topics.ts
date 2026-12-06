@@ -10,5 +10,4 @@ export const statusTopic = (cityId: string) =>
 export const ALL_STATES = `${ROOT}/+/routes/+/state`;
 export const ALL_STATUSES = `${ROOT}/+/adapter/status`;
 
-/** The browser learns which city went offline from the topic alone. */
 export const cityOfStatusTopic = (topic: string) => topic.split("/")[2];

@@ -9,14 +9,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fixture from "../../shared/src/fixtures/observation-56634.json";
 import { processObservation } from "./process-observation";
 
-/** Never DATABASE_URL: these tests empty every pipeline table. */
+// Separate database, the tests empty every pipeline table
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const TEST_DATABASE_NAME = "greenwave_test";
 
 const base = observationSchema.parse(fixture);
 const where = { cityId: base.cityId, routeId: base.routeId };
 
-/** The shared fixture, read again at `observedAt`. */
 const reading = (
   observedAt: string,
   changes: Partial<Observation> = {},
@@ -27,7 +26,6 @@ const reading = (
   eventId: toEventId(base.cityId, base.routeId, observedAt),
 });
 
-/** Every segment heavy: the whole route counts as congested. */
 const congested = (observedAt: string) =>
   reading(observedAt, {
     segments: base.segments.map((segment) => ({
@@ -99,7 +97,6 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
       where: { cityId_routeId: where },
     });
     expect(state.observedAt.toISOString()).toBe("2026-11-18T12:01:00.000Z");
-    // Both are in the 12:00 bucket.
     const counts = await historyCounts();
     expect(counts).toHaveLength(base.segments.length);
     expect(new Set(counts)).toEqual(new Set([2]));

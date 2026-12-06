@@ -6,7 +6,6 @@ import { TrafficError } from "./tomtom-schema";
 
 const ROUTE_ID = "56634";
 
-/** The recording exactly as TomTom sent it. */
 const recording = readFileSync(
   new URL(`../fixtures/route-${ROUTE_ID}.json`, import.meta.url),
   "utf8",
@@ -22,7 +21,6 @@ const stubFetch = (response: Response) => {
 const jsonResponse = (body: unknown, status: number, headers?: HeadersInit) =>
   new Response(JSON.stringify(body), { status, headers });
 
-/** Asserts rejection without an `as` cast, and fails loudly when nothing throws. */
 const catchTrafficError = async (promise: Promise<unknown>) => {
   try {
     await promise;
