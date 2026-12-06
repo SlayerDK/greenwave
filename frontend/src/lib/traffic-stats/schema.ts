@@ -16,7 +16,6 @@ const DAYS_OF_WEEK = [
 
 const TIME_RANGE = /^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/;
 
-// "07:45-08:00" -> minutes after midnight
 const toSlotBounds = (range: string) => {
   const [, startHours, startMinutes, endHours, endMinutes] = TIME_RANGE.exec(
     range,
@@ -28,7 +27,6 @@ const toSlotBounds = (range: string) => {
   };
 };
 
-// read the times from timeRanges, the name is just free text like "6:00-6:30"
 const timeSetSchema = z
   .object({
     "@id": z.number().int(),
@@ -92,12 +90,9 @@ const segmentResultSchema = z.object({
   timeSet: z.number().int(),
   harmonicAverageSpeed: z.number().positive(),
   sampleSize: z.number().int().positive(),
-  // TomTom compares with the first slot (06:00-06:30), so it is 1.0 there
   travelTimeRatio: z.number().positive(),
 });
 
-// No segmentId, the number is too big for JSON.parse. newSegmentId is a
-// string.
 const segmentFeatureSchema = z.object({
   type: z.literal("Feature"),
   geometry: z.object({

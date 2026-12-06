@@ -73,24 +73,23 @@ const congestionAt = (slotIndex: number) =>
   );
 
 describe("toSlotCollection", () => {
-  it("paints every segment free at the 06:00 baseline", () => {
+  it("all free at 06:00", () => {
     expect(congestionAt(0)).toEqual(["free", "free"]);
   });
 
-  it("applies the live thresholds to 100 / travel-time ratio", () => {
-    // ratio 1.25 = 80% light, 2.1 = 48% heavy, 2.0 = 50% moderate, 1.05 = 95% free
+  it("live thresholds on the ratio", () => {
     expect(congestionAt(1)).toEqual(["light", "heavy"]);
     expect(congestionAt(2)).toEqual(["moderate", "free"]);
   });
 
-  it("reuses the same geometry objects across slots", () => {
+  it("same geometry every slot", () => {
     const first = toSlotCollection(lines, bbox, 0);
     const second = toSlotCollection(lines, bbox, 1);
 
     expect(second.features[0].geometry).toBe(first.features[0].geometry);
   });
 
-  it("carries click properties that parse back", () => {
+  it("click properties parse back", () => {
     const [feature] = toSlotCollection(lines, bbox, 1).features;
 
     expect(clickedStatsSegmentSchema.parse(feature.properties)).toEqual({
@@ -101,7 +100,7 @@ describe("toSlotCollection", () => {
 });
 
 describe("slot helpers", () => {
-  it("formats slots as local clock ranges", () => {
+  it("slot labels", () => {
     expect(formatSlot(465, 480)).toBe("07:45–08:00");
     expect(formatSlot(570, 840)).toBe("09:30–14:00");
     expect(toSlots(stats).map(({ label }) => label)).toEqual([
@@ -111,20 +110,20 @@ describe("slot helpers", () => {
     ]);
   });
 
-  it("finds the peak slot", () => {
+  it("peak slot", () => {
     expect(peakSlotIndex([1, 1.84, 1.2, 1.89, 1.5])).toBe(3);
   });
 
-  it("defaults to the route whose travel time grows most", () => {
+  it("default route", () => {
     expect(defaultRouteId(routes)).toBe(2);
     expect(defaultRouteId([])).toBeUndefined();
   });
 
-  it("colours the strip from the network ratios", () => {
+  it("strip colours", () => {
     expect(toStripLevels([1, 1.89])).toEqual(["free", "moderate"]);
   });
 
-  it("charts minutes with a p10-p90 range", () => {
+  it("chart rows", () => {
     const [first] = toChartRows(routes[0], toSlots(stats));
 
     expect(first).toEqual({

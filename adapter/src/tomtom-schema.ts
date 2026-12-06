@@ -5,8 +5,6 @@ const tomtomPointSchema = z.object({
   longitude: z.number(),
 });
 
-// TomTom's segmentId is too big for a JS number and JSON.parse rounds it,
-// so we only use segmentIdStr.
 const tomtomSegmentSchema = z.object({
   segmentIdStr: z.string(),
   currentSpeed: z.number(),
@@ -43,7 +41,6 @@ export const tomtomRouteDetailsSchema = z.object({
   detailedSegments: z.array(tomtomSegmentSchema),
 });
 
-// 401 and 404 come back with different error bodies.
 export const tomtomErrorBodySchema = z.union([
   z.object({
     detailedError: z.object({ code: z.string(), message: z.string() }),

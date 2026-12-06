@@ -62,7 +62,6 @@ export const createPoll = ({
     }
 
     const start = performance.now();
-    // Run in parallel, 13 timeouts of 8 s in a row would overrun the minute.
     const outcomes = await Promise.all(routeIds.map((id) => runRoute(id)));
     const published = outcomes.filter(Boolean).length;
     const summary = {
@@ -76,8 +75,6 @@ export const createPoll = ({
   };
 };
 
-// We skip overlapping polls ourselves. croner's protect option re-checks a
-// skipped run every 30 s and then starts a late catch-up poll.
 export const schedulePolls = (
   poll: () => Promise<unknown>,
   { onSkip, onBug }: { onSkip: () => void; onBug: (error: unknown) => void },

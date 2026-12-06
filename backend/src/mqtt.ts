@@ -11,7 +11,6 @@ import { createMessageHandler } from "./message-handler";
 import type { Metrics } from "./metrics";
 import { processObservation } from "./process-observation";
 
-// Has to stay the same across restarts, or the broker drops the queued session.
 const CLIENT_ID = "backend-1";
 
 export const startMqtt = ({
@@ -55,19 +54,14 @@ export const startMqtt = ({
     logger,
     onFatal,
   });
-  // Set this before connect(). A resumed session replays its queue right after
-  // CONNACK, and the default handler would ack those messages unprocessed.
   client.handleMessage = handler.handleMessage;
 
-  // Subscribe again on every connect in case the session expired.
   client.on("connect", ({ sessionPresent }) => {
     logger.info({ clientId: CLIENT_ID, sessionPresent }, "connected");
     client
       .subscribeAsync(observationTopic("+", "+"), { qos: 1 })
       .catch(onFatal);
   });
-  // A reason code means the broker refused us. MQTT.js stops reconnecting then,
-  // so exit and let Compose restart the container.
   client.on("error", (error) => {
     if (error instanceof ErrorWithReasonCode) return onFatal(error);
     logger.error({ err: error }, "MQTT error");
@@ -76,7 +70,6 @@ export const startMqtt = ({
   client.connect();
 
   return {
-    // endAsync(true) would drop the PUBACKs still buffered on the socket.
     stop: async () => {
       await handler.stop();
       await client.endAsync();

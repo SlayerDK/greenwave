@@ -85,7 +85,7 @@ const setup = ({
 };
 
 describe("createMessageHandler", () => {
-  it("acknowledges a reading without waiting for its state's PUBACK", async () => {
+  it("acks before state puback", async () => {
     const { deliver, publishState, counted } = setup({
       publish: () => new Promise(() => undefined),
     });
@@ -98,7 +98,7 @@ describe("createMessageHandler", () => {
     expect(counted.published).not.toHaveBeenCalled();
   });
 
-  it("counts a state as published once the broker acknowledges it", async () => {
+  it("counts published state", async () => {
     const puback = deferred(undefined);
     const { deliver, counted } = setup({ publish: () => puback.promise });
 
@@ -110,7 +110,7 @@ describe("createMessageHandler", () => {
     await vi.waitFor(() => expect(counted.published).toHaveBeenCalledOnce());
   });
 
-  it("counts a late reading as processed but publishes nothing", async () => {
+  it("late reading", async () => {
     const { deliver, publishState, counted } = setup({
       transaction: async () => ({ status: "stale" }),
     });
@@ -123,7 +123,7 @@ describe("createMessageHandler", () => {
     expect(publishState).not.toHaveBeenCalled();
   });
 
-  it("counts a redelivery as a duplicate and publishes nothing", async () => {
+  it("duplicate redelivery", async () => {
     const { deliver, publishState, counted } = setup({
       transaction: async () => ({ status: "duplicate" }),
     });
@@ -143,23 +143,20 @@ describe("createMessageHandler", () => {
       JSON.stringify({ ...observation, routeId: 56634 }),
       "invalid observation",
     ],
-  ])(
-    "acknowledges and counts a payload that %s, logging its topic",
-    async (_, payload, msg) => {
-      const { deliver, processObservation, counted, lines } = setup();
+  ])("acks payload that %s", async (_, payload, msg) => {
+    const { deliver, processObservation, counted, lines } = setup();
 
-      const done = deliver(payload);
+    const done = deliver(payload);
 
-      await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
-      expect(counted.invalid).toHaveBeenCalledOnce();
-      expect(processObservation).not.toHaveBeenCalled();
-      expect(lines).toContainEqual(
-        expect.objectContaining({ level: WARN, msg, topic: TOPIC }),
-      );
-    },
-  );
+    await vi.waitFor(() => expect(done).toHaveBeenCalledOnce());
+    expect(counted.invalid).toHaveBeenCalledOnce();
+    expect(processObservation).not.toHaveBeenCalled();
+    expect(lines).toContainEqual(
+      expect.objectContaining({ level: WARN, msg, topic: TOPIC }),
+    );
+  });
 
-  it("leaves a reading unacknowledged when the database fails", async () => {
+  it("no ack on db error", async () => {
     const failure = new Error("connection refused");
     const { deliver, onFatal } = setup({
       transaction: () => Promise.reject(failure),
@@ -171,7 +168,7 @@ describe("createMessageHandler", () => {
     expect(done).not.toHaveBeenCalled();
   });
 
-  it("treats a refused state publish as fatal", async () => {
+  it("refused publish is fatal", async () => {
     const failure = new Error("not authorized");
     const { deliver, onFatal } = setup({
       publish: () => Promise.reject(failure),
@@ -182,7 +179,7 @@ describe("createMessageHandler", () => {
     await vi.waitFor(() => expect(onFatal).toHaveBeenCalledWith(failure));
   });
 
-  it("stops after the reading in flight, releasing later ones without a PUBACK", async () => {
+  it("stop during processing", async () => {
     const commit = deferred<ProcessResult>({ status: "current", state });
     const { handler, deliver, processObservation } = setup({
       transaction: () => commit.promise,

@@ -13,7 +13,7 @@ const fakeMap = (zoom: number) => {
     getPitch: () => camera.pitch,
     jumpTo: vi.fn((next: typeof camera) => {
       camera = next;
-      move(); // mapbox fires `move` synchronously from jumpTo
+      move();
     }),
     on: (_type: "move", listener: () => void) => listeners.add(listener),
     off: (_type: "move", listener: () => void) => listeners.delete(listener),
@@ -29,7 +29,7 @@ const fakeMap = (zoom: number) => {
 };
 
 describe("createMapSync", () => {
-  it("starts a new map on the first map's camera", () => {
+  it("new map copies the camera", () => {
     const sync = createMapSync();
     const first = fakeMap(12);
     const second = fakeMap(9);
@@ -39,7 +39,7 @@ describe("createMapSync", () => {
     expect(second.map.getZoom()).toBe(12);
   });
 
-  it("copies a move to the other map without echoing it back", () => {
+  it("syncs moves without echo", () => {
     const sync = createMapSync();
     const first = fakeMap(12);
     const second = fakeMap(12);
@@ -54,7 +54,7 @@ describe("createMapSync", () => {
     expect(first.map.jumpTo).not.toHaveBeenCalled();
   });
 
-  it("stops following once removed", () => {
+  it("remove stops syncing", () => {
     const sync = createMapSync();
     const first = fakeMap(12);
     const second = fakeMap(12);

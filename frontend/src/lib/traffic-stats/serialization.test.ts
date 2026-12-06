@@ -10,7 +10,6 @@ import {
 } from "@/lib/traffic-stats/serialization";
 import { describe, expect, it } from "vitest";
 
-// a real export cut down to the metadata and three segments
 const parsed = trafficStatsExportSchema.parse(fixture);
 
 const otherRoute = (): TrafficStatsExport => {
@@ -42,7 +41,6 @@ const files: TrafficStatsFile[] = [
   { routeId: 11, data: otherRoute() },
 ];
 
-// the JSON import types every feature as a union, so narrow it by hand
 type RawMetadata = {
   dateRanges: unknown[];
   timeSets: { dayToTimeRanges: { timeRanges: string[] }[] }[];
@@ -55,32 +53,32 @@ const rawFixture = () => {
 };
 
 describe("trafficStatsExportSchema", () => {
-  it("accepts a real export", () => {
+  it("real export", () => {
     expect(trafficStatsExportSchema.safeParse(fixture).success).toBe(true);
   });
 
-  it("requires the metadata feature first", () => {
+  it("metadata must be first", () => {
     const { raw } = rawFixture();
     raw.features.reverse();
 
     expect(trafficStatsExportSchema.safeParse(raw).success).toBe(false);
   });
 
-  it("rejects an export averaging more than one date range", () => {
+  it("two date ranges", () => {
     const { raw, metadata } = rawFixture();
     metadata.dateRanges.push(metadata.dateRanges[0]);
 
     expect(trafficStatsExportSchema.safeParse(raw).success).toBe(false);
   });
 
-  it("rejects a time set whose hours differ between days", () => {
+  it("hours differ per day", () => {
     const { raw, metadata } = rawFixture();
     metadata.timeSets[0].dayToTimeRanges[3].timeRanges = ["06:00-07:00"];
 
     expect(trafficStatsExportSchema.safeParse(raw).success).toBe(false);
   });
 
-  it("does not let the unsafe numeric segmentId through", () => {
+  it("drops numeric segmentId", () => {
     const [, segment] = parsed.features;
 
     expect(segment.properties).not.toHaveProperty("segmentId");
@@ -95,25 +93,24 @@ describe("toTrafficStatsImport", () => {
     ? route.segments.createMany.data
     : [];
 
-  it("sorts slots into one contiguous 06:00-18:00 day", () => {
+  it("sorts slots", () => {
     expect(data.slotStartMinutes).toHaveLength(24);
     expect(data.slotStartMinutes).toEqual(
       [...(data.slotStartMinutes as number[])].sort((a, b) => a - b),
     );
     expect((data.slotStartMinutes as number[])[0]).toBe(360);
     expect((data.slotEndMinutes as number[]).at(-1)).toBe(1080);
-    // The compressed midday block.
     const midday = (data.slotStartMinutes as number[]).indexOf(570);
     expect((data.slotEndMinutes as number[])[midday]).toBe(840);
   });
 
-  it("counts the weekdays left after the exclusions", () => {
+  it("day count", () => {
     expect(data.dayCount).toBe(199);
     expect(data.dateFrom).toEqual(new Date("2025-09-22T00:00:00Z"));
     expect(data.dateTo).toEqual(new Date("2026-09-20T00:00:00Z"));
   });
 
-  it("aligns every per-slot list to the slot order", () => {
+  it("lists in slot order", () => {
     expect(route.medianTravelTimes).toHaveLength(24);
     expect(route.p10TravelTimes).toHaveLength(24);
     expect(route.p90TravelTimes).toHaveLength(24);
@@ -124,7 +121,7 @@ describe("toTrafficStatsImport", () => {
     }
   });
 
-  it("reads p10 and p90 from the percentile list", () => {
+  it("p10 and p90", () => {
     const [summary] = parsed.features[0].properties.summaries;
 
     expect((route.p10TravelTimes as number[])[0]).toBe(
@@ -135,7 +132,7 @@ describe("toTrafficStatsImport", () => {
     );
   });
 
-  it("keys segments by newSegmentId, in file order", () => {
+  it("segment ids in file order", () => {
     expect(segments.map(({ id, ordinal }) => [id, ordinal])).toEqual(
       parsed.features
         .slice(1)
@@ -146,7 +143,7 @@ describe("toTrafficStatsImport", () => {
     );
   });
 
-  it("names routes in NFC whatever the input form", () => {
+  it("nfc route names", () => {
     const decomposed = structuredClone(parsed);
     decomposed.features[0].properties.routeName =
       "Herredsvej nordgående".normalize("NFD");
@@ -157,7 +154,7 @@ describe("toTrafficStatsImport", () => {
     expect(name).not.toBe("Herredsvej nordgående".normalize("NFD"));
   });
 
-  it("rejects files that disagree on their date range", () => {
+  it("different date ranges", () => {
     const other = otherRoute();
     other.features[0].properties.dateRanges[0].to = "2026-06-30";
 
@@ -166,7 +163,7 @@ describe("toTrafficStatsImport", () => {
     ).toThrow(/date range or time sets/);
   });
 
-  it("rejects a gap between slots", () => {
+  it("gap between slots", () => {
     const gapped = structuredClone(parsed);
     gapped.features[0].properties.timeSets[0].endMinute -= 5;
 
@@ -175,7 +172,7 @@ describe("toTrafficStatsImport", () => {
     );
   });
 
-  it("rejects a segment missing a slot's result", () => {
+  it("missing slot result", () => {
     const missing = structuredClone(parsed);
     missing.features[1].properties.segmentTimeResults.pop();
 
@@ -184,7 +181,7 @@ describe("toTrafficStatsImport", () => {
     ).toThrow(/23 results for 24 time sets/);
   });
 
-  it("rejects a duplicated slot result", () => {
+  it("duplicate slot result", () => {
     const duplicated = structuredClone(parsed);
     const results = duplicated.features[1].properties.segmentTimeResults;
     results[1] = { ...results[0] };
@@ -194,7 +191,7 @@ describe("toTrafficStatsImport", () => {
     ).toThrow(/2 results for time set/);
   });
 
-  it("rejects duplicate route and segment ids", () => {
+  it("duplicate ids", () => {
     expect(() =>
       toTrafficStatsImport([files[0], { routeId: 12, data: otherRoute() }]),
     ).toThrow(/Duplicate route id/);
@@ -241,20 +238,20 @@ describe("serializeTrafficStats", () => {
     toDatasetRow(toTrafficStatsImport([files[0]])),
   );
 
-  it("sends calendar dates and ISO timestamps", () => {
+  it("date formats", () => {
     expect(stats.dateFrom).toBe("2025-09-22");
     expect(stats.dateTo).toBe("2026-09-20");
     expect(stats.exportedAt).toBe("2026-09-23T12:16:21.892Z");
   });
 
-  it("parses stored shapes back into positions", () => {
+  it("shapes back to positions", () => {
     const [segment] = stats.routes[0].segments;
 
     expect(segment.shape[0]).toHaveLength(2);
     expect(segment.shape[0][0]).toBeCloseTo(10.2, 0);
   });
 
-  it("frames the network as [west, south, east, north]", () => {
+  it("network bbox", () => {
     const [west, south, east, north] = stats.bbox ?? [0, 0, 0, 0];
 
     expect(west).toBeLessThan(east);
@@ -263,7 +260,7 @@ describe("serializeTrafficStats", () => {
     expect(south).toBeGreaterThan(56);
   });
 
-  it("puts the network at exactly 1x in the first slot", () => {
+  it("first slot ratio is 1", () => {
     expect(stats.networkTravelTimeRatios).toHaveLength(24);
     expect(stats.networkTravelTimeRatios[0]).toBe(1);
     expect(Math.max(...stats.networkTravelTimeRatios)).toBeGreaterThan(1);

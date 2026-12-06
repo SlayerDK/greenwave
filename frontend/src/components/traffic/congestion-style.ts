@@ -3,7 +3,6 @@ import { type LayerProps } from "react-map-gl/mapbox";
 
 export const TRAFFIC_LAYER_ID = "traffic-segments";
 
-// Hex colours because Mapbox can't parse the oklch() colours used in the CSS.
 export const CONGESTION_STYLE = [
   { level: "closed", color: "#7f1d1d", label: "Closed" },
   { level: "heavy", color: "#dc2626", label: "Heavy" },
@@ -30,7 +29,6 @@ export const trafficLineLayer: LayerProps = {
   type: "line",
   layout: { "line-cap": "round", "line-join": "round" },
   paint: {
-    // history features have no "stale" property, so default to false
     "line-color": [
       "case",
       ["boolean", ["get", "stale"], false],
@@ -43,8 +41,6 @@ export const trafficLineLayer: LayerProps = {
       ],
     ],
     "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 15, 6],
-    // Shift each line to the right of its direction so both directions of a
-    // road are visible
     "line-offset": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 3],
     "line-opacity": 0.9,
   },

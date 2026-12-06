@@ -1,7 +1,6 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    // Runs in the browser too: no Node globals.
     "types": []
   },
   "include": ["src/**/*.ts"]

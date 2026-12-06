@@ -11,7 +11,6 @@ const running: { connection?: AdapterConnection; job?: Cron } = {};
 let stopping = false;
 
 const shutdown = async () => {
-  // close() hangs while the broker is down, so a second signal exits right away.
   if (stopping) process.exit(1);
   stopping = true;
   if (!running.connection) process.exit(0);

@@ -6,7 +6,7 @@ import {
 } from "./congestion";
 
 describe("classifyCongestion", () => {
-  it("places each threshold in the less congested band", () => {
+  it("thresholds", () => {
     const at = (relativeSpeed: number) =>
       classifyCongestion({ currentSpeed: 30, relativeSpeed });
 
@@ -21,14 +21,13 @@ describe("classifyCongestion", () => {
     ]);
   });
 
-  it("reports a stationary segment as closed whatever its ratio", () => {
+  it("closed road", () => {
     expect(classifyCongestion({ currentSpeed: 0, relativeSpeed: 100 })).toBe(
       "closed",
     );
   });
 
-  it("returns exactly the levels CONGESTION_LEVELS lists", () => {
-    // only checked by pnpm typecheck
+  it("level type matches list", () => {
     expectTypeOf<CongestionLevel>().toEqualTypeOf<
       (typeof CONGESTION_LEVELS)[number]
     >();

@@ -7,7 +7,6 @@ import {
   type SerializedTrafficStats,
 } from "@/lib/traffic-stats/serialization";
 
-/** `null` until `pnpm db:import-traffic-stats` has run. */
 export const getTrafficStats =
   async (): Promise<SerializedTrafficStats | null> => {
     await requireAuth();

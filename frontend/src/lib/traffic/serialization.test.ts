@@ -103,12 +103,12 @@ describe("mergeFeatureCollections", () => {
   }).featureCollection;
   const merged = mergeFeatureCollections([first, other]);
 
-  it("concatenates every route's features into one collection", () => {
+  it("merges all features", () => {
     expect(merged.type).toBe("FeatureCollection");
     expect(merged.features).toEqual([...first.features, ...other.features]);
   });
 
-  it("tags each feature with the route it came from", () => {
+  it("adds routeId", () => {
     const byRoute = new Set(
       merged.features.map((feature) => feature.properties.routeId),
     );
@@ -116,24 +116,24 @@ describe("mergeFeatureCollections", () => {
     expect(byRoute).toEqual(new Set([56634, 313727]));
   });
 
-  it("unions the per-route boxes", () => {
+  it("combined bbox", () => {
     expect(merged.bbox).toEqual([10.19, 56.15, 10.21815, 56.2]);
   });
 
-  it("has no box when nothing came back", () => {
+  it("no routes no bbox", () => {
     expect(mergeFeatureCollections([]).bbox).toBeUndefined();
     expect(mergeFeatureCollections([]).features).toEqual([]);
   });
 });
 
 describe("serializeRouteState", () => {
-  it("builds the same route as the first paint from Postgres", () => {
+  it("matches the db version", () => {
     const [fromDb] = serializeNetworkFromDb([routeRow]).routes;
 
     expect(serializeRouteState(routeState())).toEqual(fromDb);
   });
 
-  it("keeps coordinates as [longitude, latitude] and sets the bbox", () => {
+  it("lng lat order and bbox", () => {
     const route = serializeRouteState(routeState());
 
     expect(route.featureCollection.features[0].geometry.coordinates).toEqual(
@@ -149,20 +149,20 @@ describe("applyRouteState", () => {
   const current = serializeRouteState(routeState());
   const network = { routes: [current] };
 
-  it("replaces a route with a newer reading", () => {
+  it("newer reading wins", () => {
     const next = serializeRouteState(routeState("2026-11-23T10:01:00.000Z"));
 
     expect(applyRouteState(network, next).routes).toEqual([next]);
   });
 
-  it("returns the same object for an older or equal reading", () => {
+  it("ignores older or equal readings", () => {
     const older = serializeRouteState(routeState("2026-11-23T09:59:00.000Z"));
 
     expect(applyRouteState(network, older)).toBe(network);
     expect(applyRouteState(network, current)).toBe(network);
   });
 
-  it("appends a route the first paint did not have", () => {
+  it("adds unknown route", () => {
     const unknown = serializeRouteState(routeState(OBSERVED_AT, "313727"));
 
     expect(applyRouteState(network, unknown).routes).toEqual([
@@ -177,7 +177,7 @@ describe("parseLiveMessage", () => {
   const stateTopic = "greenwave/v1/aarhus/routes/56634/state";
   const statusTopic = "greenwave/v1/aarhus/adapter/status";
 
-  it("turns a valid state into a route", () => {
+  it("valid state", () => {
     const message = parseLiveMessage(stateTopic, JSON.stringify(routeState()));
 
     expect(message).toEqual({
@@ -186,14 +186,14 @@ describe("parseLiveMessage", () => {
     });
   });
 
-  it("ignores a cleared topic, broken JSON and a wrong shape", () => {
+  it("invalid messages", () => {
     expect(parseLiveMessage(stateTopic, "")).toBeNull();
     expect(parseLiveMessage(stateTopic, "{not json")).toBeNull();
     expect(parseLiveMessage(stateTopic, '{"routeId":1}')).toBeNull();
     expect(parseLiveMessage(statusTopic, "{}")).toBeNull();
   });
 
-  it("reads which city's adapter went offline", () => {
+  it("offline status", () => {
     const message = parseLiveMessage(
       statusTopic,
       JSON.stringify({
@@ -213,12 +213,12 @@ describe("parseLiveMessage", () => {
 });
 
 describe("updateOfflineCities", () => {
-  it("adds and removes a city", () => {
+  it("add and remove", () => {
     expect(updateOfflineCities([], "aarhus", true)).toEqual(["aarhus"]);
     expect(updateOfflineCities(["aarhus"], "aarhus", false)).toEqual([]);
   });
 
-  it("returns the same array when nothing changed", () => {
+  it("no change same array", () => {
     const cities = ["aarhus"];
 
     expect(updateOfflineCities(cities, "aarhus", true)).toBe(cities);
@@ -230,12 +230,12 @@ describe("stale routes", () => {
   const observed = Date.parse(OBSERVED_AT);
   const ttlMs = STATE_TTL_SECONDS * 1000;
 
-  it("is fresh at exactly the TTL and stale one second past it", () => {
+  it("ttl boundary", () => {
     expect(isRouteStale(OBSERVED_AT, observed + ttlMs)).toBe(false);
     expect(isRouteStale(OBSERVED_AT, observed + ttlMs + 1000)).toBe(true);
   });
 
-  it("marks only the stale route's features", () => {
+  it("only stale route marked", () => {
     const old = serializeRouteState(routeState(OBSERVED_AT, "56634"));
     const fresh = serializeRouteState(
       routeState("2026-11-23T10:05:00.000Z", "313727"),

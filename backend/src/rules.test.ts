@@ -13,7 +13,7 @@ const date = (minute: number) =>
   new Date(`2026-11-16T12:${String(minute).padStart(2, "0")}:00.000Z`);
 
 describe("backend rules", () => {
-  it("classifies segments and weights congestion by length", () => {
+  it("segment levels and weighting", () => {
     const classified = classifySegments([
       {
         id: "a",
@@ -37,7 +37,7 @@ describe("backend rules", () => {
       ]),
     ).toBe(true);
   });
-  it("applies route flags and avoids zero-time division", () => {
+  it("route flags", () => {
     expect(
       routeIsSlowerThanUsual({ travelTimeSec: 130, typicalTravelTimeSec: 100 }),
     ).toBe(true);
@@ -45,19 +45,19 @@ describe("backend rules", () => {
       routeIsSlowerThanUsual({ travelTimeSec: 1, typicalTravelTimeSec: 0 }),
     ).toBe(false);
   });
-  it("switches after three agreeing readings and uses the first time", () => {
+  it("switches after 3 readings", () => {
     let flag: Flag = { since: null, pendingSince: null, streak: 0 };
     flag = nextFlag(flag, true, date(1));
     flag = nextFlag(flag, true, date(2));
     flag = nextFlag(flag, true, date(3));
     expect(flag.since).toEqual(date(1));
   });
-  it("resets disagreement when the reading agrees again", () => {
+  it("resets streak", () => {
     let flag: Flag = { since: date(0), pendingSince: date(1), streak: 1 };
     flag = nextFlag(flag, true, date(2));
     expect(flag).toEqual({ since: date(0), pendingSince: null, streak: 0 });
   });
-  it("does not switch on alternating readings", () => {
+  it("alternating readings", () => {
     let flag: Flag = { since: null, pendingSince: null, streak: 0 };
     for (const [minute, on] of [
       [1, true],
@@ -70,7 +70,7 @@ describe("backend rules", () => {
     }
     expect(flag.since).toBeNull();
   });
-  it("handles ordering and UTC quarter-hour buckets", () => {
+  it("ordering and buckets", () => {
     expect(isNewer(date(2), date(2))).toBe(false);
     expect(toBucketStart(new Date("2026-11-16T12:14:59.999Z"))).toEqual(
       new Date("2026-11-16T12:00:00.000Z"),

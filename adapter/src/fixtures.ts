@@ -57,7 +57,6 @@ export const loadFixtureReader = async (
 
     return toObservation(jitterSpeeds(fixture, random), {
       cityId,
-      // Use the current time, or every replay would get the same eventId.
       observedAt: now().toISOString(),
       source: "fixture",
     });

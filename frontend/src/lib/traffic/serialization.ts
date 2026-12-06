@@ -23,11 +23,9 @@ export type TrafficSegmentProperties = {
   relativeSpeed: number;
   segmentLength: number;
   confidence: number;
-  // reading too old, or no forecast for this segment
   stale?: boolean;
 };
 
-// geojson's BBox can also have 6 numbers (with altitude), so only allow the 2D one
 export type TrafficBbox = [
   west: number,
   south: number,
@@ -238,7 +236,6 @@ const parseJson = (text: string): unknown => {
   }
 };
 
-// null for anything invalid, e.g. the empty payload of a cleared retained topic
 export const parseLiveMessage = (topic: string, text: string) => {
   const value = parseJson(text);
 
@@ -274,8 +271,6 @@ export const updateOfflineCities = (
 export const isRouteStale = (observedAt: string, now: number) =>
   now - new Date(observedAt).getTime() > STATE_TTL_SECONDS * 1000;
 
-// a string so it only changes when a route goes stale, otherwise every clock
-// tick would re-upload all segments to mapbox
 export const staleRouteKey = (
   routes: readonly SerializedLiveRoute[],
   now: number,

@@ -12,8 +12,6 @@ import {
 const ROUTES_URL = "https://api.tomtom.com/routemonitoring/3/routes";
 const REQUEST_TIMEOUT_MS = 8_000;
 
-// The payload has no measurement time (createdAt is when the route was set
-// up), so we use the date header of the response.
 const toObservedAt = (header: string | null) => {
   const upstream = header ? new Date(header) : null;
 
@@ -48,7 +46,6 @@ export const fetchRouteDetails = async (
   routeId: string,
   apiKey: string,
 ): Promise<RouteDetailsResult> => {
-  // The url contains the API key, so don't log it.
   const url = new URL(`${ROUTES_URL}/${routeId}/details`);
   url.searchParams.set("key", apiKey);
 

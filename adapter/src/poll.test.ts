@@ -64,7 +64,7 @@ const lineFor = (lines: LogLine[], routeId: string) =>
   lines.find((line) => line.routeId === routeId && line.level >= WARN);
 
 describe("createPoll", () => {
-  it("reads nothing while the broker is disconnected", async () => {
+  it("skips when disconnected", async () => {
     const { poll, read, publish } = setup({ connected: false });
 
     expect(await poll()).toEqual({ status: "skipped" });
@@ -72,7 +72,7 @@ describe("createPoll", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it("publishes every route to its own topic as a valid observation", async () => {
+  it("publishes all routes", async () => {
     const { poll, publish, lines } = setup();
 
     const summary = await poll();
@@ -100,7 +100,7 @@ describe("createPoll", () => {
     });
   });
 
-  it("logs a TomTom failure at warn and publishes the other routes", async () => {
+  it("tomtom error logged as warn", async () => {
     const { poll, lines } = setup({
       readObservation: failingFirst(() => {
         throw new TrafficError("network", 504, "Could not reach TomTom");
@@ -114,7 +114,7 @@ describe("createPoll", () => {
     });
   });
 
-  it("logs a refused key at error with a hint", async () => {
+  it("bad key logged as error", async () => {
     const { poll, lines } = setup({
       readObservation: failingFirst(() => {
         throw new TrafficError("unauthorized", 403, "Forbidden");
@@ -127,7 +127,7 @@ describe("createPoll", () => {
     expect(line?.msg).toContain("check TOMTOM_API_KEY");
   });
 
-  it("counts an unexpected error as one failed route, logged with its stack", async () => {
+  it("unexpected error counts as failed", async () => {
     const { poll, lines } = setup({
       readObservation: failingFirst(() => {
         throw new TypeError("undefined is not a function");
@@ -141,7 +141,7 @@ describe("createPoll", () => {
     });
   });
 
-  it("counts a refused publish as failed and publishes the rest", async () => {
+  it("publish refused", async () => {
     const refused = observationTopic(CITY_ID, AARHUS_ROUTE_IDS[0]);
     const { poll, lines } = setup({
       publish: async (topic) => {
@@ -153,7 +153,7 @@ describe("createPoll", () => {
     expect(lineFor(lines, AARHUS_ROUTE_IDS[0])?.level).toBe(ERROR);
   });
 
-  it("accounts for every route when all of them fail", async () => {
+  it("all routes fail", async () => {
     const { poll } = setup({
       readObservation: async () => {
         throw new TrafficError("unauthorized", 401, "Unauthorized");
@@ -171,14 +171,11 @@ describe("schedulePolls", () => {
 
   const clock = () => new Date().toISOString().slice(14, 19);
 
-  it("skips boundaries while a poll runs and never starts one off the boundary", async () => {
+  it("skips overlapping polls", async () => {
     vi.useFakeTimers({ now: new Date("2026-11-17T15:41:58.000Z") });
     const events: string[] = [];
     let release: (() => void) | undefined;
-    const polls = [
-      // The first poll waits for PUBACKs from a broker that is paused.
-      () => new Promise<void>((resolve) => (release = resolve)),
-    ];
+    const polls = [() => new Promise<void>((resolve) => (release = resolve))];
     const job = schedulePolls(
       async () => {
         events.push(`poll ${clock()}`);
@@ -187,7 +184,7 @@ describe("schedulePolls", () => {
       { onSkip: () => events.push(`skip ${clock()}`), onBug: vi.fn() },
     );
 
-    await vi.advanceTimersByTimeAsync(123_500); // to 44:01.5
+    await vi.advanceTimersByTimeAsync(123_500);
     release?.();
     await vi.advanceTimersByTimeAsync(120_000);
     job.stop();
@@ -201,7 +198,7 @@ describe("schedulePolls", () => {
     ]);
   });
 
-  it("hands an error that escapes the poll to onBug", async () => {
+  it("poll crash goes to onBug", async () => {
     vi.useFakeTimers({ now: new Date("2026-11-17T15:41:59.000Z") });
     const bug = new Error("bug");
     const onBug = vi.fn();

@@ -5,7 +5,7 @@ const LINE =
   "2026-11-02T22:45:00.000Z,56628,1170138551123509248,52,37,96,50,91";
 
 describe("parseHistoryLine", () => {
-  it("maps a recorder sample to a one-sample bucket", () => {
+  it("recorder sample to bucket", () => {
     expect(parseHistoryLine(LINE, "aarhus")).toEqual({
       bucketStart: new Date("2026-11-02T22:45:00.000Z"),
       cityId: "aarhus",
@@ -19,13 +19,13 @@ describe("parseHistoryLine", () => {
     });
   });
 
-  it("keeps a segment id too large for a JavaScript number", () => {
+  it("keeps big segment ids", () => {
     expect(parseHistoryLine(LINE, "aarhus").segmentId).toBe(
       "1170138551123509248",
     );
   });
 
-  it("accepts a row without a confidence", () => {
+  it("missing confidence ok", () => {
     expect(() =>
       parseHistoryLine(
         "2026-10-30T10:00:00.000Z,56628,117,52,37,96,50,",
@@ -34,7 +34,7 @@ describe("parseHistoryLine", () => {
     ).not.toThrow();
   });
 
-  it("rejects an empty speed instead of reading it as zero", () => {
+  it("empty speed is an error", () => {
     expect(() =>
       parseHistoryLine(
         "2026-11-02T22:45:00.000Z,56628,117,,37,96,50,91",
@@ -43,7 +43,7 @@ describe("parseHistoryLine", () => {
     ).toThrow();
   });
 
-  it("rejects a row with the wrong number of columns", () => {
+  it("wrong column count", () => {
     expect(() => parseHistoryLine("2026-11-02,56628", "aarhus")).toThrow(
       /columns/,
     );

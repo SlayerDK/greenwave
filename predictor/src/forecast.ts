@@ -3,7 +3,6 @@ import { STATE_TTL_SECONDS } from "@greenwave/shared";
 const clamp = (value: number, minimum: number, maximum: number) =>
   Math.min(maximum, Math.max(minimum, value));
 
-// forecast = P(target) + (current - P(now)) * exp(-h / tau)
 export const forecastValue = ({
   profileAtTarget,
   profileNow,

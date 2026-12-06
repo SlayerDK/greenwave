@@ -12,6 +12,4 @@ const statusMessage = (status: AdapterStatus["status"], at: Date) =>
 
 export const onlineStatus = (at = new Date()) => statusMessage("online", at);
 
-// Also used as the Last Will. That one is built at start-up, so its `at` is the
-// start time.
 export const offlineStatus = (at = new Date()) => statusMessage("offline", at);

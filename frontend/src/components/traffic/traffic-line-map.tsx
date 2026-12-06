@@ -47,9 +47,6 @@ export type MapHit = {
   latitude: number;
 };
 
-// Query a small box around the click, since the lines are only a few px wide.
-// Callers should match on properties. mapbox-gl runs parseInt on feature ids,
-// so string ids and ids above Number.MAX_SAFE_INTEGER get mangled.
 const toHit = (event: MapMouseEvent): MapHit | null => {
   const { x, y } = event.point;
   const [feature] = event.target.queryRenderedFeatures(

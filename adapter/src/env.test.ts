@@ -7,21 +7,21 @@ const required = {
 };
 
 describe("adapterEnvSchema", () => {
-  it("requires a TomTom key in live mode", () => {
+  it("key required for tomtom", () => {
     expect(
       adapterEnvSchema.safeParse({ ...required, ADAPTER_SOURCE: "tomtom" })
         .success,
     ).toBe(false);
   });
 
-  it("needs no key in fixture mode", () => {
+  it("no key in fixture mode", () => {
     expect(
       adapterEnvSchema.safeParse({ ...required, ADAPTER_SOURCE: "fixture" })
         .success,
     ).toBe(true);
   });
 
-  it("defaults to the 13 Aarhus routes and info logging", () => {
+  it("defaults", () => {
     const env = adapterEnvSchema.parse({
       ...required,
       ADAPTER_SOURCE: "fixture",
@@ -32,7 +32,7 @@ describe("adapterEnvSchema", () => {
     expect(env.LOG_LEVEL).toBe("info");
   });
 
-  it("splits and trims a route override", () => {
+  it("route override", () => {
     const env = adapterEnvSchema.parse({
       ...required,
       ADAPTER_SOURCE: "fixture",
@@ -43,7 +43,7 @@ describe("adapterEnvSchema", () => {
   });
 
   it.each(["", "1,,2", "56634,abc", "56/634"])(
-    "rejects ROUTE_IDS %j",
+    "bad ROUTE_IDS %j",
     (ROUTE_IDS) => {
       expect(
         adapterEnvSchema.safeParse({

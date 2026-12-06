@@ -12,8 +12,6 @@ const COMPRESSED_MINUTES = 60;
 const colorOf = (level: CongestionLevel) =>
   CONGESTION_STYLE.find((entry) => entry.level === level)?.color;
 
-// The thumb is one cell wide because Radix offsets it by up to half its width
-// to keep it inside the track, which puts it on each cell's centre.
 export const TimeSlotTimeline = ({
   slots,
   levels,

@@ -5,7 +5,6 @@ export const HISTORY_CSV_HEADER =
 
 const COLUMN_COUNT = HISTORY_CSV_HEADER.split(",").length;
 
-// z.coerce.number() would turn an empty column into 0
 const wholeNumber = z.string().regex(/^\d+$/).transform(Number);
 const id = z.string().regex(/^\d+$/);
 

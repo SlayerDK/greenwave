@@ -26,7 +26,6 @@ const copyCamera = (source: SyncedMap, target: SyncedMap) => {
 
 export const createMapSync = () => {
   const maps = new Set<SyncedMap>();
-  // jumpTo fires "move" right away, so this stops the maps echoing each other
   let isCopying = false;
 
   return {

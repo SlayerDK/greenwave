@@ -50,7 +50,7 @@ beforeEach(() => {
 });
 
 describe("GET /api/forecast", () => {
-  it("answers 401 without reading the forecast when signed out", async () => {
+  it("401 when signed out", async () => {
     mockedGetSession.mockResolvedValue(null);
 
     const response = await GET();
@@ -59,7 +59,7 @@ describe("GET /api/forecast", () => {
     expect(mockedGetLatestForecast).not.toHaveBeenCalled();
   });
 
-  it("returns the newest forecast", async () => {
+  it("returns latest forecast", async () => {
     mockedGetLatestForecast.mockResolvedValue(forecast);
 
     const response = await GET();
@@ -68,7 +68,7 @@ describe("GET /api/forecast", () => {
     await expect(response.json()).resolves.toEqual(forecast);
   });
 
-  it("returns null when there is no forecast yet", async () => {
+  it("null with no forecast", async () => {
     mockedGetLatestForecast.mockResolvedValue(null);
 
     const response = await GET();

@@ -14,7 +14,6 @@ import { dayTypeOf, localSlotOf, slotsUntilMidnight } from "./slots";
 
 const CITY_ID = "aarhus";
 const DAY_MS = 24 * 60 * 60 * 1000;
-// Prisma's default is 5 s, too short on Neon or a busy laptop
 const TRANSACTION_TIMEOUT_MS = 30_000;
 
 type Current = { rel: number; kmh: number } | null;

@@ -2,7 +2,6 @@ import type { DatabaseClient } from "@greenwave/database";
 import type { DayType } from "./slots";
 
 const MIN_DAYS = 3;
-// Traffic Stats only covers 06:00-18:00 (quarter hours 24 to 71)
 const STATS_FIRST_SLOT = 24;
 const STATS_END_SLOT = 72;
 
@@ -142,7 +141,6 @@ export const buildRouteShape = ({
   };
 };
 
-// Average per day first so each day counts once, whatever its sample count
 const readProfileRows = (
   prisma: DatabaseClient,
   cityId: string,

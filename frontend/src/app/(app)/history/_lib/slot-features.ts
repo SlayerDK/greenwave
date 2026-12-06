@@ -37,8 +37,6 @@ export const toSegmentLines = ({
     })),
   );
 
-// TomTom's travel-time ratio is relative to the 06:00 slot, so this is speed as
-// a percentage of the 06:00 speed (not free flow speed like on the live map).
 export const percentOfBaseline = (travelTimeRatio: number) =>
   Math.round(100 / travelTimeRatio);
 

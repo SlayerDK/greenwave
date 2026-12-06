@@ -57,7 +57,6 @@ export const createMessageHandler = ({
 
   const handle = async (packet: Packet, done: Done) => {
     const observation = parse(packet);
-    // Ack it anyway, a redelivery would fail the same way.
     if (!observation) return done();
 
     logger.debug({ eventId: observation.eventId }, "processing observation");
@@ -66,8 +65,6 @@ export const createMessageHandler = ({
     else
       metrics.processedMessage(Date.now() - Date.parse(observation.observedAt));
 
-    // Don't await this before done(). MQTT.js handles one packet at a time, so
-    // the PUBACK for the state would be stuck behind this message.
     if (result.status === "current")
       publishState(result.state).then(
         () => metrics.publishedMessage(),
@@ -78,7 +75,6 @@ export const createMessageHandler = ({
 
   return {
     handleMessage: (packet: Packet, done: Done) => {
-      // No PUBACK, so the broker sends it again after the restart.
       if (stopping) return done(new Error("backend stopping"));
 
       inFlight = handle(packet, done).catch(onFatal);

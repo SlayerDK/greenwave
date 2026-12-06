@@ -12,7 +12,6 @@ import {
 
 type Position = [longitude: number, latitude: number];
 
-// GeoJSON wants [longitude, latitude], TomTom gives { latitude, longitude }.
 const toPosition = ({ latitude, longitude }: TomTomPoint): Position => [
   longitude,
   latitude,
@@ -21,7 +20,6 @@ const toPosition = ({ latitude, longitude }: TomTomPoint): Position => [
 const toPositions = (points: TomTomPoint[]): Position[] =>
   points.map(toPosition);
 
-// TomTom puts "CW_AU_" in front of the corridor route names.
 const ROUTE_NAME_PREFIX = "CW_AU_";
 
 const toRouteLabel = (routeName: string): string =>
