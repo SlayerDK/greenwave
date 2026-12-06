@@ -20,7 +20,6 @@ const job = new Cron(
     runForecast({
       prisma,
       logger,
-      cityIds: env.CITY_IDS,
       tauMinutes: env.FORECAST_TAU_MINUTES,
       historyDays: env.HISTORY_DAYS,
     }),

@@ -152,12 +152,12 @@ describe("rounding", () => {
 });
 
 describe("toCsv", () => {
-  it("writes the planned columns", () => {
+  it("writes one CSV line per method, tau and horizon", () => {
     const board: Scoreboard = new Map();
     recordSample(board, {
       method: "ours",
       tau: 60,
-      horizon: "1h",
+      horizon: "60m",
       predicted: { kmh: 40, rel: 80 },
       actual: { kmh: 50, rel: 100 },
       segmentKey: "a",
@@ -165,7 +165,7 @@ describe("toCsv", () => {
     });
 
     expect(toCsv(board)).toBe(
-      "method,tau,horizon,maeKmh,levelAccuracy,segments,samples\nours,60,1h,10.000,0.0000,1,1\n",
+      "method,tau,horizon,maeKmh,levelAccuracy,segments,samples\nours,60,60m,10.000,0.0000,1,1\n",
     );
   });
 });

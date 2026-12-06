@@ -90,7 +90,7 @@ export const buildProfiles = (rows: readonly ProfileRow[]) => {
 };
 
 /**
- * The fallback order from the plan: the cell, the slot with both day types
+ * The fallback order: the cell, the slot with both day types
  * pooled, the segment's mean scaled by its Traffic Stats route's weekday shape
  * (06:00–18:00 only), then the plain mean.
  */

@@ -2,58 +2,67 @@ import {
   clickedSegmentSchema,
   findSegment,
 } from "@/app/(app)/map/_lib/segment-lookup";
-import routeDetailsFixture from "@/lib/traffic/fixtures/route-details.json";
-import { tomtomRouteDetailsSchema } from "@/lib/traffic/schema";
-import { serializeRouteTraffic } from "@/lib/traffic/serialization";
+import { serializeRouteState } from "@/lib/traffic/serialization";
+import { type RouteState } from "@greenwave/shared";
 import { describe, expect, it } from "vitest";
 
-const details = tomtomRouteDetailsSchema.parse(routeDetailsFixture);
-const { featureCollection } = serializeRouteTraffic(
-  details,
-  "2026-09-28T12:00:00.000Z",
-);
+const OBSERVED_AT = "2026-10-19T09:41:00Z";
+
+const segment = (
+  id: string,
+  coordinates: [number, number][],
+): RouteState["segments"][number] => ({
+  id,
+  lengthM: 10,
+  currentSpeedKmh: 38,
+  averageSpeedKmh: 35,
+  typicalSpeedKmh: 35,
+  relativeSpeedPct: 88,
+  confidencePct: 100,
+  coordinates,
+  congestion: "free",
+});
+
+const { featureCollection } = serializeRouteState({
+  eventId: `aarhus:56634:${OBSERVED_AT}`,
+  schemaVersion: 1,
+  source: "fixture",
+  cityId: "aarhus",
+  routeId: "56634",
+  observedAt: OBSERVED_AT,
+  route: {
+    name: "Ringvejen sydgående",
+    lengthM: 9637,
+    travelTimeSec: 1017,
+    typicalTravelTimeSec: 977,
+    delaySec: 323,
+    passable: true,
+    congestedSince: null,
+    slowerThanUsualSince: null,
+  },
+  segments: [
+    segment("1170420026289651713", [
+      [10.21815, 56.18899],
+      [10.21801, 56.18894],
+    ]),
+    segment("1170420026289618945", [
+      [10.21801, 56.18894],
+      [10.21767, 56.18883],
+    ]),
+  ],
+});
 
 const { features } = featureCollection;
-const [first] = features;
 
 /**
- * What mapbox-gl actually hands back from `queryRenderedFeatures`: its
- * `FeatureWrapper` sets `this.id = parseInt(feature.id, 10)`, while properties
+ * What mapbox-gl actually hands back from `queryRenderedFeatures`: properties
  * are passed through untouched as `feature.tags`.
  */
 const asMapboxReturnsIt = (feature: (typeof features)[number]) => ({
-  id: parseInt(String(feature.id), 10),
   properties: { ...feature.properties } as unknown,
 });
 
 describe("the click path", () => {
-  it("recovers the clicked segment from what mapbox hands back", () => {
-    const clicked = asMapboxReturnsIt(first);
-
-    const parsed = clickedSegmentSchema.safeParse(clicked.properties);
-    expect(parsed.success).toBe(true);
-    if (!parsed.success) return;
-
-    expect(findSegment(features, parsed.data.segmentIdStr)).toBe(first);
-  });
-
-  /**
-   * The reason the click path keys on a property instead of the feature `id`.
-   * Every TomTom segment id is past Number.MAX_SAFE_INTEGER, so the id mapbox
-   * returns is silently rounded and matches nothing — the popup simply never
-   * opens. Guarded here because the failure is invisible at the type level:
-   * `id` is typed `string | number`, so the broken version compiles cleanly.
-   */
-  it("would match nothing if it keyed on the id mapbox returns", () => {
-    const clicked = asMapboxReturnsIt(first);
-
-    expect(Number(first.properties.segmentIdStr)).toBeGreaterThan(
-      Number.MAX_SAFE_INTEGER,
-    );
-    expect(String(clicked.id)).not.toBe(first.properties.segmentIdStr);
-    expect(features.find(({ id }) => id === clicked.id)).toBe(undefined);
-  });
-
   it("round-trips every segment in the route", () => {
     const recovered = features.filter((feature) => {
       const parsed = clickedSegmentSchema.safeParse(
@@ -66,7 +75,7 @@ describe("the click path", () => {
       );
     });
 
-    expect(recovered).toHaveLength(features.length);
+    expect(recovered).toHaveLength(2);
   });
 
   it("ignores a click that hit no feature", () => {

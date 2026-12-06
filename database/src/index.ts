@@ -7,5 +7,5 @@ export const createPrismaClient = (
 ) => new PrismaClient({ adapter: new PrismaPg({ connectionString }), log });
 
 export type DatabaseClient = ReturnType<typeof createPrismaClient>;
-export { Prisma, PrismaClient } from "./generated/prisma/client";
+export { Prisma } from "./generated/prisma/client";
 export * from "./generated/prisma/enums";

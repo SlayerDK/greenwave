@@ -37,10 +37,10 @@ export const observationSchema = z
   .object({
     eventId: z.string(),
     schemaVersion: z.literal(1),
-    source: z.enum(["live", "fixture", "loadtest"]),
+    source: z.enum(["live", "fixture"]),
     cityId: topicLevel,
     routeId: topicLevel,
-    /** UTC with a "Z"; milliseconds allowed, which the load generator needs. */
+    /** UTC with a "Z"; milliseconds allowed. */
     observedAt: z.iso.datetime(),
     route: observationRouteSchema,
     segments: z.array(observationSegmentSchema).min(1),

@@ -4,8 +4,6 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   MQTT_URL: z.url(),
   MQTT_BACKEND_PASSWORD: z.string().min(1),
-  /** The persistent session's name: a new one after recreation would lose the queue. */
-  BACKEND_CLIENT_ID: z.string().min(1).default("backend-1"),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace"])
     .default("info"),

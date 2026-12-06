@@ -4,9 +4,7 @@ import dynamic from "next/dynamic";
 
 /**
  * `ssr: false` has to be declared from a client component — Next rejects it in
- * a server one. It earns its place twice: `mapbox-gl` reaches for `window` as
- * it loads, and `useTheme()` reports no resolved theme during SSR, which would
- * hydrate the map with the wrong basemap.
+ * a server one. `mapbox-gl` reaches for `window` as it loads.
  */
 export const TrafficMap = dynamic(
   () =>

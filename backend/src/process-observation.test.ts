@@ -46,13 +46,11 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
         `TEST_DATABASE_URL must name the ${TEST_DATABASE_NAME} database`,
       );
 
-    // Both variables: prisma.config.ts prefers the unpooled one, and its
-    // dotenv call fills in whatever is unset from the root .env.
     execFileSync(
       "pnpm",
       ["--filter", "@greenwave/database", "migrate:deploy"],
       {
-        env: { ...process.env, DATABASE_URL: url, DATABASE_URL_UNPOOLED: url },
+        env: { ...process.env, DATABASE_URL: url },
         stdio: "pipe",
       },
     );

@@ -4,7 +4,6 @@ packages:
   - adapter
   - backend
   - predictor
-  - loadgen
   - frontend
 
 # One version for a dependency several packages share. Packages write
@@ -19,7 +18,7 @@ catalog:
   "@prisma/adapter-pg": 7.10.0
   pg: ^8.23.0
   vitest: ^4.1.11
-  # For the services and the live map (plans 03–06).
+  # Shared by the services and the frontend.
   mqtt: ^5.16.0
   pino: ^10.4.0
   pino-pretty: ^13

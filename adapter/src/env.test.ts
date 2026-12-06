@@ -21,13 +21,12 @@ describe("adapterEnvSchema", () => {
     ).toBe(true);
   });
 
-  it("defaults to Aarhus, its 13 routes and info logging", () => {
+  it("defaults to the 13 Aarhus routes and info logging", () => {
     const env = adapterEnvSchema.parse({
       ...required,
       ADAPTER_SOURCE: "fixture",
     });
 
-    expect(env.CITY_ID).toBe("aarhus");
     expect(env.ROUTE_IDS).toEqual(AARHUS_ROUTE_IDS);
     expect(env.ROUTE_IDS).toHaveLength(13);
     expect(env.LOG_LEVEL).toBe("info");
@@ -55,14 +54,4 @@ describe("adapterEnvSchema", () => {
       ).toBe(false);
     },
   );
-
-  it("rejects a CITY_ID that is not lower case", () => {
-    expect(
-      adapterEnvSchema.safeParse({
-        ...required,
-        ADAPTER_SOURCE: "fixture",
-        CITY_ID: "Aarhus",
-      }).success,
-    ).toBe(false);
-  });
 });

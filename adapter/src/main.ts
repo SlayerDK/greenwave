@@ -1,7 +1,7 @@
 import { type Cron } from "croner";
 import { pino } from "pino";
 import { z } from "zod";
-import { adapterEnvSchema } from "./env";
+import { adapterEnvSchema, CITY_ID } from "./env";
 import { loadFixtureReader } from "./fixtures";
 import { connectAdapter, type AdapterConnection } from "./mqtt";
 import { createPoll, schedulePolls, type ReadObservation } from "./poll";
@@ -55,21 +55,21 @@ const exitOn =
 // The one place that knows which source is running; nothing after it branches.
 const readObservation: ReadObservation =
   env.ADAPTER_SOURCE === "tomtom"
-    ? createTomTomReader({ apiKey: env.TOMTOM_API_KEY, cityId: env.CITY_ID })
-    : await loadFixtureReader(env.ROUTE_IDS, { cityId: env.CITY_ID }).catch(
+    ? createTomTomReader({ apiKey: env.TOMTOM_API_KEY, cityId: CITY_ID })
+    : await loadFixtureReader(env.ROUTE_IDS, { cityId: CITY_ID }).catch(
         exitOn("fixtures not loaded"),
       );
 
 const connection = await connectAdapter({
   url: env.MQTT_URL,
-  cityId: env.CITY_ID,
+  cityId: CITY_ID,
   password: env.MQTT_ADAPTER_PASSWORD,
   logger,
 }).catch(exitOn("broker connection failed"));
 running.connection = connection;
 
 const poll = createPoll({
-  cityId: env.CITY_ID,
+  cityId: CITY_ID,
   routeIds: env.ROUTE_IDS,
   readObservation,
   publish: connection.publish,
@@ -84,7 +84,7 @@ running.job = schedulePolls(poll, {
 
 logger.info(
   {
-    cityId: env.CITY_ID,
+    cityId: CITY_ID,
     source: env.ADAPTER_SOURCE,
     routes: env.ROUTE_IDS.length,
   },

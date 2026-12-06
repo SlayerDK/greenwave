@@ -10,7 +10,6 @@ import {
 } from "@/lib/traffic/serialization";
 import { type GeoJsonProperties } from "geojson";
 import "mapbox-gl/dist/mapbox-gl.css";
-import { useTheme } from "next-themes";
 import { type ReactNode } from "react";
 import {
   Layer,
@@ -26,11 +25,6 @@ const FILL_PARENT = { width: "100%", height: "100%" };
 
 /** Only reached if there is nothing to frame. */
 const FALLBACK_VIEW = { longitude: 10.2039, latitude: 56.1629, zoom: 11 };
-
-const toMapStyle = (resolvedTheme: string | undefined) =>
-  resolvedTheme === "dark"
-    ? "mapbox://styles/mapbox/dark-v11"
-    : "mapbox://styles/mapbox/light-v11";
 
 /**
  * The collection arrives already framed, in RFC 7946 order
@@ -102,26 +96,22 @@ export const TrafficLineMap = ({
   /** `null` when the click landed on no segment. */
   onHit: (hit: MapHit | null) => void;
   children?: ReactNode;
-}) => {
-  const { resolvedTheme } = useTheme();
+}) => (
+  <Map
+    reuseMaps
+    mapboxAccessToken={mapboxToken}
+    mapStyle="mapbox://styles/mapbox/light-v11"
+    initialViewState={toInitialViewState(featureCollection.bbox)}
+    style={FILL_PARENT}
+    onClick={(event) => onHit(toHit(event))}
+  >
+    <NavigationControl position="top-right" />
+    <ScaleControl position="bottom-left" />
 
-  return (
-    <Map
-      reuseMaps
-      mapboxAccessToken={mapboxToken}
-      mapStyle={toMapStyle(resolvedTheme)}
-      initialViewState={toInitialViewState(featureCollection.bbox)}
-      style={FILL_PARENT}
-      onClick={(event) => onHit(toHit(event))}
-    >
-      <NavigationControl position="top-right" />
-      <ScaleControl position="bottom-left" />
+    <Source id="traffic" type="geojson" data={featureCollection}>
+      <Layer {...trafficLineLayer} />
+    </Source>
 
-      <Source id="traffic" type="geojson" data={featureCollection}>
-        <Layer {...trafficLineLayer} />
-      </Source>
-
-      {children}
-    </Map>
-  );
-};
+    {children}
+  </Map>
+);

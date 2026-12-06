@@ -1,8 +1,11 @@
 import { z } from "zod";
 
+/** Becomes a topic level and part of the MQTT username. */
+export const CITY_ID = "aarhus";
+
 /**
  * Every TomTom route the Aarhus adapter reads: the two Ringvejen directions
- * followed by the corridor pairs. `adapter/fixtures/` holds one recording per
+ * followed by the corridor routes. `adapter/fixtures/` holds one recording per
  * id, so the two lists must change together.
  */
 export const AARHUS_ROUTE_IDS = [
@@ -29,11 +32,6 @@ const routeIdsSchema = z
   .default(AARHUS_ROUTE_IDS);
 
 const base = {
-  /** Becomes a topic level and part of the MQTT username. */
-  CITY_ID: z
-    .string()
-    .regex(/^[a-z0-9-]+$/)
-    .default("aarhus"),
   ROUTE_IDS: routeIdsSchema,
   MQTT_URL: z.url(),
   MQTT_ADAPTER_PASSWORD: z.string().min(1),

@@ -57,7 +57,7 @@
       },
       {
         "name": "services",
-        "patterns": ["adapter/**", "backend/**", "predictor/**", "loadgen/**"]
+        "patterns": ["adapter/**", "backend/**", "predictor/**"]
       }
     ],
     "rules": [
