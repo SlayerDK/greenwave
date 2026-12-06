@@ -11,9 +11,15 @@
 
 ## Run it
 
-### 1. Build
+### 1. Configure and build
 
-Make sure you have all the relevant .env variables, see .env.example as reference. But the zipped repo should include all the right .env variables out of the box.
+Create `.env` from the example:
+
+```bash
+cp .env.example .env
+```
+
+In `.env`, set `MAPBOX_PUBLIC_TOKEN`, and give `MQTT_ADAPTER_PASSWORD` and `MQTT_BACKEND_PASSWORD` any two values, for example from `openssl rand -hex 16`. The other defaults work as they are; for live data instead of the recorded responses, also set `ADAPTER_SOURCE=tomtom` and `TOMTOM_API_KEY`. Then build:
 
 ```bash
 docker compose build
@@ -62,41 +68,15 @@ Then open <http://localhost:3000/map>. Within a minute it shows the 13 routes wi
 
 The traffic is on `/map` and `/history`.
 
-## Stop and start again
-
-```bash
-docker compose stop             # stop everything; docker compose start resumes
-docker compose down             # remove the containers; the data stays
-docker compose up -d            # start again, with --build after code changes
-docker compose down --volumes   # also delete the database and the broker's state
-```
-
-After `down --volumes`, start again from step 2: the accounts, imports and history are gone. After you change `.env`, run `docker compose up -d`, which recreates the containers that use the changed values; `restart` keeps the old ones. To change an MQTT password, follow [broker/README.md](broker/README.md#operate).
-
 ## Troubleshooting
 
-| Problem                                                           | Fix                                                                                                                                                                                                                                               |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `required variable … is missing a value: set it in .env`          | Fill in `.env` as in step 1. Compose checks every service's variables, even when it starts only some of them.                                                                                                                                     |
-| The frontend build fails with `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL` | Docker ran out of memory. Give it 4 GB: `colima stop && colima start --memory 4`, or Docker Desktop → Settings → Resources.                                                                                                                       |
-| `port is already allocated`                                       | Another program uses port 5432, 1883, 9001 or 3000, such as a local Postgres or `pnpm dev`. Stop it.                                                                                                                                              |
-| Signing up or in fails                                            | Use `http://localhost:3000`, not `127.0.0.1`.                                                                                                                                                                                                     |
-| The map has no streets                                            | `MAPBOX_PUBLIC_TOKEN` is missing or restricted to other URLs. Fix it in `.env`, then run `docker compose up -d`.                                                                                                                                  |
-| "No live data yet", or grey routes                                | No fresh readings arrive: check `docker compose logs adapter-aarhus`. `unauthorized … (check TOMTOM_API_KEY)` means the key cannot read the routes; use `ADAPTER_SOURCE=fixture`. A route with no reading in the last 5 minutes shows as no data. |
-| "No current prediction is available"                              | The predictor has no history from the last 28 days. Run step 2, then `docker compose restart predictor`.                                                                                                                                          |
-| `link-routes` asks for live routes and Traffic Stats              | Import the Traffic Stats and wait until the map shows the routes, then run it again.                                                                                                                                                              |
-| `.git can't be found` during `pnpm install`                       | Harmless in a copy without Git: only the commit hooks are skipped.                                                                                                                                                                                |
-
-## Where things are
-
-| Path                    | Contents                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------- |
-| `adapter/`              | Reads TomTom and publishes observations; recorded responses in `fixtures/`       |
-| `broker/`               | Mosquitto's configuration, access rules and acceptance checks                    |
-| `backend/`              | Classification, storage and state publishing                                     |
-| `predictor/`            | The forecast job, the backtest, and the history import and route linking         |
-| `frontend/`             | The Next.js app and the Traffic Stats import                                     |
-| `shared/`               | MQTT topics, message schemas and congestion thresholds, shared by the containers |
-| `database/`             | Prisma schema, migrations and client                                             |
-| `data/traffic-history/` | The recorded history                                                             |
-| `docs/`                 | Work plan, implementation plans, designs, report drafts and verification runs    |
+| Problem                                                           | Fix                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `required variable … is missing a value: set it in .env`          | Fill in `.env` as in step 1. Compose checks every service's variables, even when it starts only some of them.                                                                                                                                                                                    |
+| The frontend build fails with `ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL` | Docker ran out of memory. Give it 4 GB: `colima stop && colima start --memory 4`, or Docker Desktop → Settings → Resources.                                                                                                                                                                      |
+| `port is already allocated`                                       | Another program uses port 5432, 1883, 9001 or 3000, such as a local Postgres or `pnpm dev`. Stop it.                                                                                                                                                                                             |
+| Signing up or in fails                                            | Use `http://localhost:3000`, not `127.0.0.1`.                                                                                                                                                                                                                                                    |
+| The map has no streets                                            | `MAPBOX_PUBLIC_TOKEN` is missing or restricted to other URLs. Fix it in `.env`, then run `docker compose up -d`.                                                                                                                                                                                 |
+| "No live data yet", or grey routes                                | No fresh readings arrive: check `docker compose logs adapter-aarhus`. `unauthorized … (check TOMTOM_API_KEY)` means the key cannot read the routes; use `ADAPTER_SOURCE=fixture`. A route with no reading in the last 5 minutes shows as no data.                                                |
+| "No current prediction is available"                              | The predictor has no history from the last 28 days. Run step 2, then `docker compose restart predictor`. After 20 December 2026 the recorded history (2 to 23 November) is older than that: run `docker compose stop predictor`, then `HISTORY_DAYS=400 pnpm --filter @greenwave/predictor dev`. |
+| `.git can't be found` during `pnpm install`                       | Harmless in a copy without Git: only the commit hooks are skipped.                                                                                                                                                                                                                               |
