@@ -7,8 +7,6 @@ import { runForecast } from "./run-forecast";
 const logger = pino({ level: env.LOG_LEVEL });
 const prisma = createPrismaClient(env.DATABASE_URL);
 
-// The callback has to return the promise, otherwise protect can't skip a run
-// while the previous one is still going
 const job = new Cron(
   "2,17,32,47 * * * *",
   {

@@ -6,7 +6,6 @@ import {
   observationSegmentSchema,
 } from "./observation";
 
-// safeExtend because extend() throws on a schema with a refine
 export const stateSchema = observationSchema.safeExtend({
   route: observationRouteSchema.extend({
     congestedSince: z.iso.datetime().nullable(),

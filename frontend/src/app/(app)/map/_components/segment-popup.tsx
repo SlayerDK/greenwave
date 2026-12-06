@@ -56,7 +56,6 @@ const SegmentRows = ({
 
   return (
     <>
-      {/* With no forecast these are still the live values, so hide them */}
       {!(isPrediction && segment.stale) && (
         <SpeedRows segment={segment} speedLabel={speedLabel} />
       )}

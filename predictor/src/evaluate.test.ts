@@ -9,7 +9,6 @@ import {
 import { buildProfiles, segmentKey } from "./profile";
 import { QUARTER_HOUR_MS } from "./slots";
 
-// A Monday, 10:00 local.
 const START = Date.parse("2026-11-23T09:00:00Z");
 const quarterHours = [0, 1, 2].map(
   (index) => new Date(START + index * QUARTER_HOUR_MS),
@@ -54,35 +53,34 @@ describe("evaluateDay", () => {
   const board: Scoreboard = new Map();
   evaluateDay(board, quarterHours, [segment()]);
 
-  it("scores persistence against the later bucket", () => {
-    // From 10:00: |30-40| at +15. From 10:15: |40-50| at +15.
+  it("persistence", () => {
     const score = scoreOf(board, "persistence||15m");
 
     expect(score.absoluteError / score.length).toBe(10);
     expect(score.samples).toBe(2);
   });
 
-  it("scores the profile baseline without using the current reading", () => {
+  it("profile baseline", () => {
     const score = scoreOf(board, "profile||30m");
 
-    expect(score.absoluteError / score.length).toBe(0); // target is 50, P is 50
+    expect(score.absoluteError / score.length).toBe(0);
     expect(score.samples).toBe(1);
   });
 
-  it("scores every tau of our method", () => {
+  it("every tau", () => {
     for (const tau of [15, 30, 60, 120]) {
       expect(board.has(`ours|${tau}|15m`)).toBe(true);
     }
   });
 
-  it("never forecasts backwards from the last bucket", () => {
+  it("nothing after last bucket", () => {
     expect(scoreOf(board, "persistence||15m").samples).toBe(2);
     expect(board.has("persistence||rest-of-day")).toBe(false);
   });
 });
 
 describe("recordSample", () => {
-  it("weights errors and level accuracy by segment length", () => {
+  it("weighted by segment length", () => {
     const board: Scoreboard = new Map();
     const common = { method: "m", tau: "" as const, horizon: "15m" };
 
@@ -109,7 +107,7 @@ describe("recordSample", () => {
 });
 
 describe("rounding", () => {
-  it("scores every method on the whole km/h the forecast would store", () => {
+  it("whole km/h", () => {
     const board: Scoreboard = new Map();
     recordSample(board, {
       method: "m",
@@ -124,7 +122,7 @@ describe("rounding", () => {
     expect(scoreOf(board, "m||15m").absoluteError).toBe(0);
   });
 
-  it("rounds the profile baseline before scoring it", () => {
+  it("profile baseline rounded", () => {
     const board: Scoreboard = new Map();
     const fractional = segment();
     const profileCells = buildProfiles(
@@ -147,12 +145,12 @@ describe("rounding", () => {
     ]);
 
     const profile = scoreOf(board, "profile||30m");
-    expect(profile.absoluteError / profile.length).toBe(9); // |41 - 50|
+    expect(profile.absoluteError / profile.length).toBe(9);
   });
 });
 
 describe("toCsv", () => {
-  it("writes one CSV line per method, tau and horizon", () => {
+  it("csv lines", () => {
     const board: Scoreboard = new Map();
     recordSample(board, {
       method: "ours",

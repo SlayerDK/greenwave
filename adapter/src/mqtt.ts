@@ -5,7 +5,6 @@ import { type Logger } from "pino";
 export type AdapterConnection = {
   publish: (topic: string, payload: string) => Promise<void>;
   isConnected: () => boolean;
-  // A clean disconnect doesn't fire the Last Will, so this publishes offline.
   close: () => Promise<void>;
 };
 
@@ -50,7 +49,6 @@ export const connectAdapter = async ({
   logger.info("connected");
   await publishOnline();
 
-  // The Last Will may have fired while we were gone, so publish online again.
   client.on("connect", () => {
     logger.info("connected");
     void publishOnline();

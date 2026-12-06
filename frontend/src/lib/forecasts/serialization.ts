@@ -2,11 +2,9 @@ import type { ForecastRunFromDb } from "@/lib/forecasts/queries";
 import type { TrafficFeatureCollection } from "@/lib/traffic/serialization";
 import { classifyCongestion } from "@greenwave/shared";
 
-// the predictor runs every 15 min, so an hour old means it has stopped
 const FORECAST_MAX_AGE_MS = 60 * 60 * 1000;
 const SLOT_MINUTES = 15;
 const SLOT_MS = SLOT_MINUTES * 60 * 1000;
-// the predictor runs at :02, :17, :32 and :47, so read a minute after
 const FORECAST_READ_OFFSET_MS = 3 * 60 * 1000;
 
 export const serializeForecast = (row: ForecastRunFromDb) => ({
@@ -64,8 +62,6 @@ export const selectForecastSlot = (
   };
 };
 
-// segments without a forecast are marked stale, otherwise they would show the
-// live colour as if it was a prediction
 export const toForecastFeatureCollection = (
   live: TrafficFeatureCollection,
   forecast: SerializedForecast,

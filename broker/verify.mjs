@@ -1,4 +1,3 @@
-// Verify the real Compose services without using local credentials or data.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -15,8 +14,6 @@ const environment = {
   COMPOSE_PROFILES: "",
   MQTT_ADAPTER_PASSWORD: randomBytes(16).toString("hex"),
   MQTT_BACKEND_PASSWORD: randomBytes(16).toString("hex"),
-  // Compose wants the required variables of every service, also the ones we
-  // don't start. Any value works.
   ADAPTER_SOURCE: "fixture",
   BETTER_AUTH_SECRET: "unused-by-broker-verify",
   MAPBOX_PUBLIC_TOKEN: "unused-by-broker-verify",
@@ -131,7 +128,6 @@ function expectNoMessage(role, topic, args = []) {
 }
 
 function denied(role, topic, args = []) {
-  // mosquitto_pub exits 0 even when the publish is rejected, so check the PUBACK.
   assert.match(
     pub(role, topic, "denied", ["-d", ...args]),
     /received PUBACK .*RC:135/,
@@ -169,7 +165,6 @@ try {
     }
   });
 
-  // Save the resolved config so we clean up exactly what we started.
   const resolved = compose(["config", "--format", "json"]);
   const testConfig = JSON.parse(resolved);
   for (const volume of Object.values(testConfig.volumes)) {

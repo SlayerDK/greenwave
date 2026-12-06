@@ -19,7 +19,7 @@ describe("jitterSpeeds", () => {
   it.each([
     [() => 0, 0.9],
     [() => 0.999, 0.9 + 0.2 * 0.999],
-  ])("scales both speeds by the same factor", (random, factor) => {
+  ])("same factor for both speeds %#", (random, factor) => {
     const jittered = jitterSpeeds(recorded, random);
 
     jittered.detailedSegments.forEach((segment, i) => {
@@ -34,7 +34,7 @@ describe("jitterSpeeds", () => {
     });
   });
 
-  it("changes nothing but the two speeds", () => {
+  it("only speeds change", () => {
     const jittered = jitterSpeeds(recorded, () => 0);
     const withoutSpeeds = ({
       detailedSegments,
@@ -51,7 +51,7 @@ describe("jitterSpeeds", () => {
 });
 
 describe("loadFixtureReader", () => {
-  it("labels each read as a fixture, stamped with the time of the read", async () => {
+  it("fixture source and read time", async () => {
     const times = ["2026-11-17T15:21:00.000Z", "2026-11-17T15:22:00.000Z"];
     const read = await loadFixtureReader(["313727"], {
       cityId: "aarhus",
@@ -68,13 +68,13 @@ describe("loadFixtureReader", () => {
     expect(second.eventId).not.toBe(first.eventId);
   });
 
-  it("rejects at start-up when a recording is missing, naming it", async () => {
+  it("missing recording", async () => {
     await expect(
       loadFixtureReader(["1"], { cityId: "aarhus" }),
     ).rejects.toThrow(/route-1\.json/);
   });
 
-  it("loads all 13 committed recordings into valid observations", async () => {
+  it("loads all 13 recordings", async () => {
     const read = await loadFixtureReader(AARHUS_ROUTE_IDS, {
       cityId: "aarhus",
     });
@@ -86,19 +86,15 @@ describe("loadFixtureReader", () => {
     }
   });
 
-  // A file that was parsed and re-serialized would have rounded segmentIds.
-  it.each(AARHUS_ROUTE_IDS)(
-    "route-%s.json is byte-for-byte as TomTom sent it",
-    (routeId) => {
-      const raw = readRecording(routeId);
-      const pairs = [
-        ...raw.matchAll(/"segmentId":\s*(\d+),\s*"segmentIdStr":\s*"(\d+)"/g),
-      ];
-      const segments = (JSON.parse(raw) as { detailedSegments: unknown[] })
-        .detailedSegments;
+  it.each(AARHUS_ROUTE_IDS)("route-%s.json untouched", (routeId) => {
+    const raw = readRecording(routeId);
+    const pairs = [
+      ...raw.matchAll(/"segmentId":\s*(\d+),\s*"segmentIdStr":\s*"(\d+)"/g),
+    ];
+    const segments = (JSON.parse(raw) as { detailedSegments: unknown[] })
+      .detailedSegments;
 
-      expect(pairs).toHaveLength(segments.length);
-      pairs.forEach(([, numeric, string]) => expect(numeric).toBe(string));
-    },
-  );
+    expect(pairs).toHaveLength(segments.length);
+    pairs.forEach(([, numeric, string]) => expect(numeric).toBe(string));
+  });
 });

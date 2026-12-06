@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("fetchRouteDetails", () => {
-  it("sends the api key as a query parameter", async () => {
+  it("api key in query", async () => {
     const mock = stubFetch(new Response(recording, { status: 200 }));
 
     await fetchRouteDetails(ROUTE_ID, "test-key");
@@ -48,7 +48,7 @@ describe("fetchRouteDetails", () => {
     );
   });
 
-  it("returns the validated payload", async () => {
+  it("valid payload", async () => {
     stubFetch(new Response(recording, { status: 200 }));
 
     const { details } = await fetchRouteDetails(ROUTE_ID, "test-key");
@@ -57,7 +57,7 @@ describe("fetchRouteDetails", () => {
     expect(details.detailedSegments).toHaveLength(166);
   });
 
-  it("dates the reading from TomTom's date header", async () => {
+  it("uses date header", async () => {
     stubFetch(
       new Response(recording, {
         status: 200,
@@ -70,7 +70,7 @@ describe("fetchRouteDetails", () => {
     expect(observedAt).toBe("2026-09-28T12:51:50.000Z");
   });
 
-  it("falls back to the local clock when TomTom sends no date", async () => {
+  it("no date header", async () => {
     stubFetch(new Response(recording, { status: 200 }));
     const before = Date.now();
 
@@ -79,7 +79,7 @@ describe("fetchRouteDetails", () => {
     expect(Date.parse(observedAt)).toBeGreaterThanOrEqual(before);
   });
 
-  it("reads the `detailedError` envelope returned on 401", async () => {
+  it("401 error body", async () => {
     stubFetch(
       jsonResponse(
         {
@@ -103,7 +103,7 @@ describe("fetchRouteDetails", () => {
     );
   });
 
-  it("reads the unrelated `errorMessage` envelope returned on 404", async () => {
+  it("404 error body", async () => {
     stubFetch(
       jsonResponse({ errorMessage: "Not found Route by id(999999999)" }, 404),
     );
@@ -117,7 +117,7 @@ describe("fetchRouteDetails", () => {
     expect(error.message).toBe("Not found Route by id(999999999)");
   });
 
-  it("reports rate limiting", async () => {
+  it("rate limited", async () => {
     stubFetch(new Response(null, { status: 429 }));
 
     const error = await catchTrafficError(
@@ -127,7 +127,7 @@ describe("fetchRouteDetails", () => {
     expect(error.code).toBe("rate_limited");
   });
 
-  it("falls back to the status text for an unrecognised error body", async () => {
+  it("unknown error body", async () => {
     stubFetch(new Response("<html>gateway</html>", { status: 502 }));
 
     const error = await catchTrafficError(
@@ -138,7 +138,7 @@ describe("fetchRouteDetails", () => {
     expect(error.status).toBe(502);
   });
 
-  it("rejects a response whose shape drifted, naming the field", async () => {
+  it("wrong shape", async () => {
     const drifted = JSON.parse(recording) as {
       detailedSegments: Record<string, unknown>[];
     };
@@ -154,7 +154,7 @@ describe("fetchRouteDetails", () => {
     expect(error.message).toMatch(/^detailedSegments\.3\.currentSpeed: /);
   });
 
-  it("reports an unreachable TomTom rather than leaking the raw failure", async () => {
+  it("tomtom unreachable", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn<typeof fetch>().mockRejectedValue(new Error("timed out")),
@@ -169,7 +169,7 @@ describe("fetchRouteDetails", () => {
     expect(error.message).toContain("timed out");
   });
 
-  it("rejects a 200 whose body is not JSON with an error that is not a TrafficError", async () => {
+  it("200 with bad json", async () => {
     stubFetch(new Response("not json", { status: 200 }));
 
     await expect(fetchRouteDetails(ROUTE_ID, "test-key")).rejects.toThrow(
@@ -179,7 +179,7 @@ describe("fetchRouteDetails", () => {
 });
 
 describe("createTomTomReader", () => {
-  it("returns a live observation stamped with TomTom's time", async () => {
+  it("live observation", async () => {
     stubFetch(
       new Response(recording, {
         status: 200,

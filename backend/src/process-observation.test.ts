@@ -9,7 +9,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import fixture from "../../shared/src/fixtures/observation-56634.json";
 import { processObservation } from "./process-observation";
 
-// Separate database, the tests empty every pipeline table
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const TEST_DATABASE_NAME = "greenwave_test";
 
@@ -72,7 +71,7 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
       })
     ).map((row) => row.sampleCount);
 
-  it("writes a redelivered reading once", async () => {
+  it("duplicate written once", async () => {
     const observation = reading("2026-11-18T12:00:00.000Z");
 
     const first = await processObservation(prisma, observation);
@@ -84,7 +83,7 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
     expect(new Set(await historyCounts())).toEqual(new Set([1]));
   });
 
-  it("counts a late reading in the history but leaves the state alone", async () => {
+  it("late reading keeps state", async () => {
     await processObservation(prisma, reading("2026-11-18T12:01:00.000Z"));
 
     const late = await processObservation(
@@ -102,7 +101,7 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
     expect(new Set(counts)).toEqual(new Set([2]));
   });
 
-  it("writes a fixture reading's state but no history", async () => {
+  it("fixture has no history", async () => {
     const result = await processObservation(
       prisma,
       reading("2026-11-18T12:00:00.000Z", { source: "fixture" }),
@@ -115,7 +114,7 @@ describe.skipIf(!TEST_DATABASE_URL)("processObservation", () => {
     expect(await historyCounts()).toEqual([]);
   });
 
-  it("dates the congested flag from the first of three congested readings", async () => {
+  it("congested since first reading", async () => {
     const times = [
       "2026-11-18T12:00:00.000Z",
       "2026-11-18T12:01:00.000Z",

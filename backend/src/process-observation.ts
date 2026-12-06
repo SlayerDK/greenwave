@@ -124,7 +124,6 @@ const upsertRouteState = async (
   });
 };
 
-// lvl is typed as the Prisma enum so a missing enum value fails at compile time
 const toSegmentColumns = (classified: ClassifiedSegments) => ({
   ids: classified.map((segment) => segment.id),
   cur: classified.map((segment) => segment.currentSpeedKmh),

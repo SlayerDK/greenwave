@@ -2,7 +2,6 @@ import { z } from "zod";
 
 export const CITY_ID = "aarhus";
 
-// adapter/fixtures/ has one recording per id, so update both together.
 export const AARHUS_ROUTE_IDS = [
   "56634",
   "56628",

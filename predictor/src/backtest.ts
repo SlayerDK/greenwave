@@ -94,7 +94,6 @@ const evaluateCityDay = async (
 const parseUntil = (until: string | undefined) => {
   if (until === undefined) return new Date();
   const date = new Date(until);
-  // The round trip rejects dates Date rolls over, such as 2026-11-31.
   if (Number.isNaN(date.getTime()) || localDateOf(date) !== until) {
     throw new Error("--until must be a date such as 2026-11-23");
   }

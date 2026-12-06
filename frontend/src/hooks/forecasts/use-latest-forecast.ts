@@ -6,7 +6,6 @@ import {
 } from "@/lib/forecasts/serialization";
 import { useQuery } from "@tanstack/react-query";
 
-// forecasts are not sent over MQTT, so poll just after each predictor run
 export const useLatestForecast = (initialData: SerializedForecast | null) => {
   const query = useQuery({
     queryKey: ["forecasts", "latest"],

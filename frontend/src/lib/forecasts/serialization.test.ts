@@ -51,7 +51,7 @@ const forecast: SerializedForecast = {
 };
 
 describe("toForecastFeatureCollection", () => {
-  it("recolours a segment from the chosen slot", () => {
+  it("uses the chosen slot", () => {
     const [first] = toForecastFeatureCollection(live, forecast, 1).features;
 
     expect(first.properties).toMatchObject({
@@ -62,13 +62,13 @@ describe("toForecastFeatureCollection", () => {
     });
   });
 
-  it("marks a segment without a forecast stale instead of keeping its live colour", () => {
+  it("missing forecast is stale", () => {
     const [, second] = toForecastFeatureCollection(live, forecast, 0).features;
 
     expect(second.properties.stale).toBe(true);
   });
 
-  it("does not read a slot beyond the arrays as a closed road", () => {
+  it("slot out of range", () => {
     const [first] = toForecastFeatureCollection(live, forecast, 5).features;
 
     expect(first.properties.stale).toBe(true);
@@ -79,13 +79,13 @@ describe("toForecastFeatureCollection", () => {
 describe("msUntilNextForecast", () => {
   const at = (time: string) => Date.parse(`2026-11-23T${time}Z`);
 
-  it("waits until a minute after the next predictor run", () => {
+  it("minute after next run", () => {
     expect(msUntilNextForecast(at("10:02:00"))).toBe(60_000);
     expect(msUntilNextForecast(at("10:10:00"))).toBe(8 * 60_000);
     expect(msUntilNextForecast(at("10:47:30"))).toBe(30_000);
   });
 
-  it("waits a full cycle when called exactly on a read time", () => {
+  it("exactly on a read time", () => {
     expect(msUntilNextForecast(at("10:18:00"))).toBe(15 * 60_000);
   });
 
@@ -98,22 +98,21 @@ describe("selectForecastSlot", () => {
   const generated = Date.parse(forecast.generatedAt);
   const firstSlot = Date.parse(forecast.slotStarts[0]);
   const hourlater = Date.parse("2026-11-23T11:02:00.000Z");
-  // A run old enough to test the age limit, with a slot still ahead of it.
   const longRun = {
     ...forecast,
     slotStarts: [...forecast.slotStarts, "2026-11-23T12:00:00.000Z"],
   };
 
-  it("is null without a forecast", () => {
+  it("no forecast", () => {
     expect(selectForecastSlot(null, 15, generated)).toBeNull();
   });
 
-  it("accepts a forecast exactly an hour old and rejects one older", () => {
+  it("max age one hour", () => {
     expect(selectForecastSlot(longRun, 15, hourlater)).not.toBeNull();
     expect(selectForecastSlot(longRun, 15, hourlater + 1)).toBeNull();
   });
 
-  it("drops slots that have already started", () => {
+  it("skips started slots", () => {
     expect(selectForecastSlot(forecast, 15, firstSlot)).toMatchObject({
       slotIndex: 1,
       slotCount: 1,
@@ -121,20 +120,20 @@ describe("selectForecastSlot", () => {
     });
   });
 
-  it("is null once no slot remains", () => {
+  it("no slots left", () => {
     const lastSlot = Date.parse(forecast.slotStarts[1]);
 
     expect(selectForecastSlot(forecast, 15, lastSlot)).toBeNull();
   });
 
-  it("maps a horizon in minutes to a slot and back", () => {
+  it("horizon to slot and back", () => {
     const selected = selectForecastSlot(forecast, 30, generated);
 
     expect(selected?.position).toBe(1);
     expect(positionToHorizon(selected?.position ?? 0)).toBe(30);
   });
 
-  it("clamps a horizon from the URL to the slots that remain", () => {
+  it("clamps horizon from url", () => {
     expect(selectForecastSlot(forecast, 600, generated)?.position).toBe(1);
     expect(selectForecastSlot(forecast, -30, generated)?.position).toBe(0);
   });

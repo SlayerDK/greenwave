@@ -1,4 +1,3 @@
-// keep in sync with the TrafficCongestion enum in schema.prisma
 export const CONGESTION_LEVELS = [
   "free",
   "light",
@@ -7,8 +6,6 @@ export const CONGESTION_LEVELS = [
   "closed",
 ] as const;
 
-// relativeSpeed is current speed in % of free flow. TomTom sends currentSpeed 0
-// for a closed road.
 export const classifyCongestion = ({
   currentSpeed,
   relativeSpeed,

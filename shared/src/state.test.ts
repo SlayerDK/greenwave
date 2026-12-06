@@ -16,17 +16,17 @@ const state = {
 };
 
 describe("stateSchema", () => {
-  it("accepts the fixture plus what the backend derives", () => {
+  it("valid state", () => {
     expect(stateSchema.safeParse(state).success).toBe(true);
   });
 
-  it("keeps the observation's eventId check", () => {
+  it("checks eventId", () => {
     expect(stateSchema.safeParse({ ...state, eventId: "x" }).success).toBe(
       false,
     );
   });
 
-  it("requires both route flags, null when off", () => {
+  it("flags required", () => {
     const route = { ...state.route, congestedSince: undefined };
 
     expect(stateSchema.safeParse({ ...state, route }).success).toBe(false);

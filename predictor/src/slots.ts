@@ -27,7 +27,6 @@ export const localSlotOf = (instant: Date): number => {
   return hour * 4 + Math.floor(minute / 15);
 };
 
-// Holidays count as weekdays.
 export const dayTypeOf = (instant: Date): DayType =>
   ["Sat", "Sun"].includes(weekdayFormat.format(instant))
     ? "weekend"
@@ -38,7 +37,6 @@ export const localDateOf = (instant: Date) => dateFormat.format(instant);
 const floorToQuarterHour = (instant: Date) =>
   new Date(Math.floor(instant.getTime() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
 
-// Steps in UTC, so a DST day gets 23 or 25 hours of slots.
 export const slotsUntilMidnight = (now: Date): Date[] => {
   const localDate = localDateOf(now);
   const slots: Date[] = [];

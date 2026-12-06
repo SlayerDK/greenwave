@@ -44,7 +44,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AuthForm", () => {
-  it("submits login with only the visible email and password fields", async () => {
+  it("login submit", async () => {
     render(<AuthForm mode="login" redirectTo="/map" />);
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     fillCredentials();
@@ -61,7 +61,7 @@ describe("AuthForm", () => {
     expect(mocks.refresh).toHaveBeenCalled();
   });
 
-  it("shows the name error when signup is submitted without a name", async () => {
+  it("signup without name", async () => {
     render(<AuthForm mode="signup" redirectTo="/" />);
     fillCredentials();
     fireEvent.click(screen.getByRole("button", { name: "Sign up" }));
@@ -71,7 +71,7 @@ describe("AuthForm", () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it("submits signup with the visible name, email and password", async () => {
+  it("signup submit", async () => {
     render(<AuthForm mode="signup" redirectTo="/" />);
     fillCredentials();
     fireEvent.change(screen.getByLabelText("Name"), {

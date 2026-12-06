@@ -30,7 +30,6 @@ const TrafficStatsMap = dynamic(
 
 const PLAY_STEP_MS = 1000;
 
-// All speeds in this data are positive, so "closed" never shows up here.
 const LEGEND_LEVELS = CONGESTION_STYLE.filter(
   ({ level }) => level !== "closed",
 );

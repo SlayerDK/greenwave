@@ -12,20 +12,19 @@ const base = {
 };
 
 describe("forecastValue", () => {
-  it("returns the current value at a zero horizon", () => {
+  it("zero horizon", () => {
     expect(forecastValue(base)).toBe(20);
   });
 
-  it("approaches the profile at a long horizon", () => {
+  it("long horizon gives profile", () => {
     expect(forecastValue({ ...base, horizonMinutes: 600 })).toBe(40);
   });
 
-  it("fades today's deviation by exp(-h / tau)", () => {
-    // 40 + (20 - 40) * exp(-1) = 32.64
+  it("decays deviation", () => {
     expect(forecastValue({ ...base, horizonMinutes: 60 })).toBe(33);
   });
 
-  it("applies the deviation from the profile now to the profile at the target", () => {
+  it("uses deviation from profile now", () => {
     expect(
       forecastValue({
         ...base,
@@ -36,7 +35,7 @@ describe("forecastValue", () => {
     ).toBe(50);
   });
 
-  it("clamps to zero and to the observed maximum", () => {
+  it("clamps to 0 and max", () => {
     expect(forecastValue({ ...base, current: 200 })).toBe(100);
     expect(
       forecastValue({
@@ -48,7 +47,7 @@ describe("forecastValue", () => {
     ).toBe(0);
   });
 
-  it("is the profile alone when there is no fresh reading", () => {
+  it("no fresh reading", () => {
     expect(forecastValue({ ...base, current: null })).toBe(40);
   });
 });
@@ -56,7 +55,7 @@ describe("forecastValue", () => {
 describe("isReadingFresh", () => {
   const now = new Date("2026-11-23T10:00:00.000Z");
 
-  it("trusts a reading up to the state TTL and not past it", () => {
+  it("state ttl boundary", () => {
     const atLimit = new Date(now.getTime() - STATE_TTL_SECONDS * 1000);
     const past = new Date(atLimit.getTime() - 1);
 

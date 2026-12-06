@@ -59,7 +59,7 @@ const asMapboxReturnsIt = (feature: (typeof features)[number]) => ({
 });
 
 describe("the click path", () => {
-  it("round-trips every segment in the route", () => {
+  it("finds every segment", () => {
     const recovered = features.filter((feature) => {
       const parsed = clickedSegmentSchema.safeParse(
         asMapboxReturnsIt(feature).properties,
@@ -74,7 +74,7 @@ describe("the click path", () => {
     expect(recovered).toHaveLength(2);
   });
 
-  it("ignores a click that hit no feature", () => {
+  it("click on nothing", () => {
     expect(clickedSegmentSchema.safeParse(undefined).success).toBe(false);
     expect(clickedSegmentSchema.safeParse({}).success).toBe(false);
     expect(findSegment(features, "no-such-segment")).toBe(undefined);

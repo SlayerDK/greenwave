@@ -20,7 +20,6 @@ export type BacktestSegment = {
   lengthM: number;
   profile: SegmentProfile;
   shape: RouteShape | undefined;
-  /** Keyed by bucket start, UTC milliseconds */
   buckets: Map<number, Bucket>;
 };
 
@@ -77,7 +76,6 @@ export const recordSample = (
     board.set(id, score);
   }
 
-  // Round every method like the stored forecast, actual speeds are whole km/h
   score.absoluteError +=
     Math.abs(Math.round(sample.predicted.kmh) - sample.actual.kmh) *
     sample.lengthM;
@@ -89,8 +87,6 @@ export const recordSample = (
   score.samples += 1;
 };
 
-// TomTom's typical speed has no relative value, so use the free flow speed
-// implied by the actual reading
 const typicalPrediction = (actual: Bucket): Prediction => {
   const freeFlow = actual.rel > 0 ? (actual.kmh * 100) / actual.rel : 0;
   return {

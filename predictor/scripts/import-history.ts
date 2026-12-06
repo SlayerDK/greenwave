@@ -33,8 +33,6 @@ async function* readDataLines(file: ReadStream) {
   }
 }
 
-// skipDuplicates makes a re-run safe, and a recorder row can't overwrite a
-// pipeline bucket
 const insertBatch = async (prisma: DatabaseClient, rows: HistoryRow[]) => {
   const { count } = await prisma.trafficSegmentHistory.createMany({
     data: rows,

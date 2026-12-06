@@ -28,7 +28,7 @@ describe.each(["56634", "313727"])("toObservation on route %s", (routeId) => {
     expect(observationSchema.safeParse(observation).success).toBe(true);
   });
 
-  it("survives the trip through the broker unchanged", () => {
+  it("json round trip", () => {
     const received = observationSchema.parse(
       JSON.parse(JSON.stringify(observation)),
     );
@@ -36,7 +36,7 @@ describe.each(["56634", "313727"])("toObservation on route %s", (routeId) => {
     expect(received).toEqual(observation);
   });
 
-  it("keeps every segment id exactly as TomTom wrote it", () => {
+  it("segment ids unchanged", () => {
     const written = [...raw.matchAll(/"segmentIdStr":\s*"(\d+)"/g)].map(
       ([, id]) => id,
     );
@@ -44,7 +44,7 @@ describe.each(["56634", "313727"])("toObservation on route %s", (routeId) => {
     expect(observation.segments.map(({ id }) => id)).toEqual(written);
   });
 
-  it("puts longitude first", () => {
+  it("longitude first", () => {
     const [{ latitude, longitude }] = details.detailedSegments[0].shape;
 
     expect(observation.segments[0].coordinates[0]).toEqual([
@@ -53,13 +53,13 @@ describe.each(["56634", "313727"])("toObservation on route %s", (routeId) => {
     ]);
   });
 
-  it("derives the event id from the reading", () => {
+  it("event id", () => {
     expect(observation.eventId).toBe(`aarhus:${routeId}:${OBSERVED_AT}`);
   });
 });
 
 describe("toObservation", () => {
-  it("does not read the lossy numeric segmentId", () => {
+  it("ignores numeric segmentId", () => {
     const { raw } = load("56634");
     const parsed = JSON.parse(raw) as {
       detailedSegments: { segmentId: number; segmentIdStr: string }[];
@@ -71,7 +71,7 @@ describe("toObservation", () => {
     expect(corrupted).toHaveLength(165);
   });
 
-  it("trims TomTom's CW_AU_ prefix and leaves other names alone", () => {
+  it("strips CW_AU_ prefix", () => {
     expect(toObservation(load("313727").details, reading).route.name).toBe(
       "Edwin Rahrs Vej østgående",
     );
@@ -80,7 +80,7 @@ describe("toObservation", () => {
     );
   });
 
-  it("rejects a value the contract does not allow, naming its path", () => {
+  it("invalid value", () => {
     const { details } = load("56634");
     details.detailedSegments[2].currentSpeed = 12.5;
     const normalize = () => toObservation(details, reading);

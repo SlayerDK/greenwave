@@ -7,9 +7,6 @@ import {
 import { computeBbox } from "@/lib/traffic/serialization";
 import { type Prisma } from "@greenwave/database";
 
-// no "server-only" here, the import script loads this file with plain tsx
-
-// indexes into the 19 percentiles p5, p10, ..., p95
 const P10 = 1;
 const P90 = 17;
 
@@ -147,7 +144,6 @@ const toRouteCreate = (
 
   return {
     id: routeId,
-    // not from the filename, macOS stores filenames as NFD
     name: metadata.properties.routeName.normalize("NFC"),
     lengthMeters: Math.round(summaries[0].distance),
     medianTravelTimes: summaries.map((summary) => summary.medianTravelTime),
@@ -212,8 +208,6 @@ type SegmentFromDb = RouteFromDb["segments"][number];
 
 const toIsoDate = (date: Date) => date.toISOString().slice(0, 10);
 
-// weighted by each segment's first-slot travel time, which is the same as
-// summing the travel times
 const toNetworkTravelTimeRatios = (
   segments: readonly SegmentFromDb[],
   slotCount: number,

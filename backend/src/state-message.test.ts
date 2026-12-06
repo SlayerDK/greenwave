@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { toRouteState } from "./state-message";
 
 describe("route state messages", () => {
-  it("contains classified segments and serializable flags", () => {
+  it("segments and flags", () => {
     const observation = {
       eventId: toEventId("aarhus", "route", "2026-11-16T12:00:00.000Z"),
       schemaVersion: 1 as const,

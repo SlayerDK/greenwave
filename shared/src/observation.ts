@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// ids end up as MQTT topic levels, so no / + or #
 const topicLevel = z.string().regex(/^[a-z0-9_-]+$/i);
 
 export const toEventId = (
@@ -10,7 +9,6 @@ export const toEventId = (
 ) => `${cityId}:${routeId}:${observedAt}`;
 
 export const observationSegmentSchema = z.object({
-  /** TomTom's segmentIdStr */
   id: z.string(),
   lengthM: z.int().nonnegative(),
   currentSpeedKmh: z.int().nonnegative(),
@@ -18,7 +16,6 @@ export const observationSegmentSchema = z.object({
   typicalSpeedKmh: z.int().nonnegative(),
   relativeSpeedPct: z.int().nonnegative(),
   confidencePct: z.int().min(0).max(100),
-  /** GeoJSON order, [longitude, latitude] */
   coordinates: z.array(z.tuple([z.number(), z.number()])).min(2),
 });
 

@@ -101,8 +101,6 @@ model Reading {
   @@map("reading")
 }
 
-/// Same values as CONGESTION_LEVELS in shared/. Kept as two lists because
-/// shared/ runs in the browser and can't import Prisma.
 enum TrafficCongestion {
   free
   light
@@ -144,8 +142,6 @@ model TrafficSegment {
   @@map("traffic_segment")
 }
 
-/// A flag flips after FLAG_SWITCH_READINGS readings in a row disagree with it.
-/// *PendingSince is the first of those readings and *Streak counts them.
 model TrafficRouteState {
   cityId               String
   routeId              String
@@ -187,9 +183,6 @@ model TrafficSegmentState {
   @@map("traffic_segment_state")
 }
 
-/// One row per segment per UTC quarter hour. Speeds are sums, divide by sampleCount for the mean.
-/// No relation to the route tables, so deleting a route keeps its history. The
-/// two recorder tables below work the same way.
 model TrafficSegmentHistory {
   bucketStart      DateTime @db.Timestamptz(3)
   cityId           String
@@ -213,9 +206,6 @@ model TrafficObservationReceipt {
   @@map("traffic_observation_receipt")
 }
 
-/// Log from the proof-of-concept Vercel recorder, one row per segment per
-/// 15 minute run.
-/// recordedAt is the run's UTC quarter hour. confidence is null before 2 Nov 2026.
 model TrafficHistory {
   recordedAt    DateTime
   routeId       Int
@@ -230,7 +220,6 @@ model TrafficHistory {
   @@map("traffic_history")
 }
 
-/// Route rows from the same recorder runs. Times are in seconds.
 model TrafficRouteHistory {
   recordedAt        DateTime
   routeId           Int
@@ -245,7 +234,6 @@ model TrafficRouteHistory {
   @@map("traffic_route_history")
 }
 
-/// No relation because the Traffic Stats import deletes and recreates its routes.
 model TrafficStatsRouteLink {
   cityId       String
   routeId      String
@@ -268,7 +256,6 @@ model TrafficForecastRun {
   @@map("traffic_forecast_run")
 }
 
-/// The arrays line up with the run's slotStarts by index.
 model TrafficSegmentForecast {
   runId             String
   cityId            String
@@ -283,15 +270,12 @@ model TrafficSegmentForecast {
   @@map("traffic_segment_forecast")
 }
 
-/// One Traffic Stats export. All per-slot lists here and in its routes and
-/// segments line up with slotStartMinutes by index.
 model TrafficStatsDataset {
   id               String   @id @default(cuid())
   jobName          String
   dateFrom         DateTime @db.Date
   dateTo           DateTime @db.Date
   dayCount         Int
-  /// Minutes after local midnight (Europe/Copenhagen)
   slotStartMinutes Int[]
   slotEndMinutes   Int[]
   exportedAt       DateTime
@@ -302,7 +286,6 @@ model TrafficStatsDataset {
   @@map("traffic_stats_dataset")
 }
 
-/// id is the _N suffix of the export file, unrelated to TrafficRoute ids. Times are in seconds.
 model TrafficStatsRoute {
   id                Int     @id
   name              String
@@ -320,7 +303,6 @@ model TrafficStatsRoute {
   @@map("traffic_stats_route")
 }
 
-/// travelTimeRatios are relative to the first slot (06:00-06:30)
 model TrafficStatsSegment {
   id                    String  @id
   ordinal               Int

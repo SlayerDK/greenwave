@@ -1,4 +1,3 @@
-// export names can be decomposed unicode, live names can have the CW_AU_ prefix
 export const normaliseRouteName = (name: string) =>
   name
     .normalize("NFC")

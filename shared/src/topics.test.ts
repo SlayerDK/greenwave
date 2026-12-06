@@ -9,7 +9,7 @@ import {
 } from "./topics";
 
 describe("topics", () => {
-  it("builds one topic per city and route", () => {
+  it("route and status topics", () => {
     expect(observationTopic("aarhus", "56634")).toBe(
       "greenwave/v1/aarhus/routes/56634/observations",
     );
@@ -19,12 +19,12 @@ describe("topics", () => {
     expect(statusTopic("aarhus")).toBe("greenwave/v1/aarhus/adapter/status");
   });
 
-  it("subscribes to every city and route", () => {
+  it("wildcard filter", () => {
     expect(ALL_STATES).toBe("greenwave/v1/+/routes/+/state");
     expect(ALL_STATUSES).toBe("greenwave/v1/+/adapter/status");
   });
 
-  it("reads the city back from a status topic", () => {
+  it("city from status topic", () => {
     expect(cityOfStatusTopic(statusTopic("aarhus"))).toBe("aarhus");
   });
 });
